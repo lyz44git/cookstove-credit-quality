@@ -193,6 +193,8 @@ def charcoal_comparison(rec, adj):
             usage = sav * x.project_usage * (1 - g.KPT_USAGE_MAX / 2)
             net = usage * (1 - x.project_stacking * g.KPT_STACK_MAX / 2)
             result[name].update(net_of_usage_median=float(usage.median()),
+                                net_of_usage_p25=float(usage.quantile(.25)),
+                                net_of_usage_p75=float(usage.quantile(.75)),
                                 net_before_adoption_median=float(net.median()))
     return result
 

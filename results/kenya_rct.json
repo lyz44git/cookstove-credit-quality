@@ -221,6 +221,8 @@
    ],
    "stacking_inputs_all_zero": true,
    "net_of_usage_median": 0.18139940550805028,
+   "net_of_usage_p25": 0.08055845561368305,
+   "net_of_usage_p75": 0.20975283466264708,
    "net_before_adoption_median": 0.18139940550805028
   }
  }
