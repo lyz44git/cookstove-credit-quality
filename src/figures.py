@@ -63,20 +63,21 @@ def word(fig, x, y, text, **kw):
 def fig_decomposition():
     p = read("decomposition.json")["point"]
     keys = ["other", "adoption", "usage", "fnrb", "stacking"]
-    names = {"other": "Residual model gap", "adoption": "Adoption", "usage": "Usage", "fnrb": "fNRB",
+    names = {"other": "Other model differences", "adoption": "Adoption", "usage": "Usage", "fnrb": "fNRB",
              "stacking": "Stacking"}
-    notes = {"other": "fuel use, emission factors, other terms", "adoption": "share of stoves in use",
+    notes = {"other": "residual: fuel use, emission factors, other terms", "adoption": "share of distributed stoves in use",
              "usage": "share of cooking on the new stove", "fnrb": "non-renewable share of biomass",
-             "stacking": "cooking on old and new stoves"}
+             "stacking": "continued use of both stove types"}
     total = p["over_crediting_at_expected_inputs"]
     H = 5.3
-    fig = canvas(H, f"Where the modeled {total:.1f}× over-crediting comes from",
-                 "51 audited projects. Four assumptions get exact Shapley contributions; the rest is a residual.")
+    n_proj = read("gw_headline.json")["n_projects"]
+    fig = canvas(H, f"Decomposing {total:.1f}-fold modeled over-crediting",
+                 f"Shares of log over-crediting across {n_proj} audited projects. Four exact Shapley contributions, shown apart from the residual.")
     y = 1 - 1.12 / H
     x = .025
     for i, k in enumerate(keys):
-        x = chip(fig, x, y, f"{p['factor_multipliers'][k]:.2f}×", ORANGE if k == "other" else TEAL)
-        x = word(fig, x + .006, y, "×" if i < len(keys) - 1 else "=", fontsize=13, color=MUTED) + .008
+        x = chip(fig, x, y, f"{p['factor_multipliers'][k]:.2f}", ORANGE if k == "other" else TEAL)
+        x = word(fig, x + .008, y, "×" if i < len(keys) - 1 else "≈", fontsize=13, color=MUTED) + .01
     chip(fig, x, y, f"{total:.1f}× over-crediting", INK, size=11.5)
 
     ax = fig.add_axes([.30, .04, .50, .69])
@@ -90,7 +91,7 @@ def fig_decomposition():
         inside = s > .3
         ax.text(s - .012 if inside else s + .012, i, f"{m:.2f}×", va="center", weight="bold", fontsize=12,
                 ha="right" if inside else "left", color="white" if inside else INK)
-        ax.text(s + .012 if inside else s + .097, i, f"{s:.0%} of log total", va="center", color=MUTED, fontsize=9.5)
+        ax.text(s + .012 if inside else s + .097, i, f"{s:.0%}", va="center", color=MUTED, fontsize=9.5)
         fig.text(.285, i + .04, names[k], transform=lab, ha="right", va="bottom", weight="bold", fontsize=11)
         fig.text(.285, i - .04, notes[k], transform=lab, ha="right", va="top", color=MUTED, fontsize=9)
     ax.set_xlim(0, top + .02)
@@ -103,13 +104,13 @@ def fig_decomposition():
 def fig_discount():
     rows = sorted(read("decomposition.json")["by_type"], key=lambda r: r["Q_p10"])
     H = 6.1
-    fig = canvas(H, "How much of a nominal credit does the model support?",
-                 "Modeled share of each credit's claimed reduction, by stove type. Screening scenario, not a purchase rule.")
+    fig = canvas(H, "How much of each credit's claimed reduction does the model support?",
+                 "Modeled support by stove type. Screening scenario, not a purchase rule.")
     lx = .025
     lx = word(fig, lx, 1 - 1.0 / H, "●", color=TEAL, fontsize=12) + .005
-    lx = word(fig, lx, 1 - 1.0 / H, "Issued credits", color=INK, fontsize=10) + .03
+    lx = word(fig, lx, 1 - 1.0 / H, "Monitoring records only", color=INK, fontsize=10) + .03
     lx = word(fig, lx, 1 - 1.0 / H, "●", color=ORANGE, fontsize=12) + .005
-    lx = word(fig, lx, 1 - 1.0 / H, "Includes projected (design-document) reductions", color=INK, fontsize=10) + .03
+    lx = word(fig, lx, 1 - 1.0 / H, "Includes design-stage projections", color=INK, fontsize=10) + .03
     fig.add_artist(Line2D([lx, lx + .025], [1 - 1.0 / H] * 2, color=SLATE, lw=5, alpha=.6, solid_capstyle="round"))
     lx += .033
     word(fig, lx, 1 - 1.0 / H, "10th–90th percentile, dot = median", color=MUTED, fontsize=10)
@@ -125,14 +126,14 @@ def fig_discount():
         ax.plot([r["Q_p10"], r["Q_p90"]], [i, i], color=color, lw=5, alpha=.35, solid_capstyle="round")
         ax.plot(r["Q_p50"], i, "o", ms=8, color=color, mec="white", mew=1.5)
         mid = yy + h / n / 2
-        fig.text(.80, mid, f'{r["credits_per_tonne_at_p10"]:.1f}', ha="right", va="center", weight="bold", fontsize=12.5,
+        fig.text(.80, mid, f'{r["credits_per_tonne_at_p10"]:.2f}', ha="right", va="center", weight="bold", fontsize=12.5,
                  color=color)
         fig.text(.89, mid, str(r["n_projects"]), ha="right", va="center", color=MUTED)
         fig.text(.975, mid, str(r["n_design"]) if r["n_design"] else "–", ha="right", va="center", color=MUTED)
     hy = y0 + h + .012
     for x, label, ha in [(.025, "Stove type", "left"), (.27, "Modeled support per credit", "left"),
-                         (.80, "Credits per\nmodeled tonne", "right"), (.89, "Projects", "right"),
-                         (.975, "Projected", "right")]:
+                         (.80, "Nominal credits\nper modeled tonne", "right"), (.89, "Projects", "right"),
+                         (.975, "Projects with\nprojections", "right")]:
         fig.text(x, hy, label, ha=ha, va="bottom", color=MUTED, fontsize=9.5, weight="bold")
     ax.set_yticks(range(n), [TYPE_NAMES[r["credit_type"]] for r in rows], fontsize=10.5)
     ax.tick_params(axis="y", pad=10)
@@ -142,8 +143,8 @@ def fig_discount():
     ax.set_xticks([0, .2, .4, .6, .8])
     ax.set_axisbelow(True)
     ax.grid(axis="x", color=RULE, lw=.8)
-    fig.text(.025, .055, "Credits per modeled tonne = 1 / (10th-percentile support). A project spanning two stove types is split by "
-             "stove-days.", fontsize=9.3, color=MUTED)
+    fig.text(.025, .055, "Nominal credits per modeled tonne = 1 / (10th-percentile support). A mixed project counts in both "
+             "categories; its weight is split by stove-days.", fontsize=9.3, color=MUTED)
     finish(fig, "fig2_buyer_discount.png")
 
 
@@ -152,16 +153,16 @@ def fig_kenya():
     mc, ash, old = k["methodology_charcoal"], k["ash"], k["stacking"]["1y"]
     claim, adj = mc["project_claimed"], mc["gillwiehl_adjusted"]
     H = 6.0
-    fig = canvas(H, "Project assumptions next to household evidence",
-                 "Project fuel inputs and Nairobi ash weight are different measures: compare magnitudes, not as a test.")
+    fig = canvas(H, "Comparing project assumptions with household evidence",
+                 "Exploratory: project fuel inputs and measured charcoal ash capture different outcomes.")
 
-    fig.text(.025, .775, "Charcoal saving", weight="bold", fontsize=12.5)
+    fig.text(.025, .775, "Estimated charcoal savings and ash reduction", weight="bold", fontsize=12.5)
     ax = fig.add_axes([.215, .10, .30, .62])
-    rows = [(5.0, "Project claim", claim["savings_share_median"], claim["savings_share_p25"], claim["savings_share_p75"], TEAL),
-            (4.0, "Audit-adjusted", adj["savings_share_median"], adj["savings_share_p25"], adj["savings_share_p75"], TEAL),
+    rows = [(5.0, "Project inputs", claim["savings_share_median"], claim["savings_share_p25"], claim["savings_share_p75"], TEAL),
+            (4.0, "Audit-adjusted inputs", adj["savings_share_median"], adj["savings_share_p25"], adj["savings_share_p75"], TEAL),
             (3.0, "After usage adjustment", adj["net_of_usage_median"], adj["net_of_usage_p25"], adj["net_of_usage_p75"], TEAL)]
     lo, hi = ash["approx_95_interval"]
-    rows.append((0.9, "Ash weight, IV estimate", ash["approx_reduction"], lo, hi, ORANGE))
+    rows.append((0.9, "Ash weight (IV estimate)", ash["approx_reduction"], lo, hi, ORANGE))
     for y, _, v, a, b, c in rows:
         ax.plot([a, b], [y, y], color=c, lw=5, alpha=.3, solid_capstyle="round")
         ax.plot(v, y, "D" if c == ORANGE else "o", ms=9, color=c, mec="white", mew=1.5)
@@ -171,7 +172,7 @@ def fig_kenya():
     lab = blended_transform_factory(fig.transFigure, ax.transData)
     fig.text(.025, 5.85, f"PROJECT RECORDS · {claim['n_rows']} matched rows, {claim['n_projects']} GS projects · median, IQR",
              transform=lab, fontsize=8.5, color=MUTED, weight="bold", va="center")
-    fig.text(.025, 1.75, f"NAIROBI EXPERIMENT · n = {k['iv']['ihs_bucket_kg_st']['n']} · estimate, 95% interval",
+    fig.text(.025, 1.75, f"NAIROBI EXPERIMENT · n = {k['iv']['ihs_bucket_kg_st']['n']} · estimate, approx. 95% interval",
              transform=lab, fontsize=8.5, color=MUTED, weight="bold", va="center")
     ax.axhline(2.2, color=SLATE, lw=1, ls=(0, (4, 3)), xmin=-.63, clip_on=False)
     ax.set_xlim(0, .8)
@@ -181,12 +182,12 @@ def fig_kenya():
     ax.set_axisbelow(True)
     ax.grid(axis="x", color=RULE, lw=.8)
 
-    fig.text(.60, .775, "Old stove a year after purchase", weight="bold", fontsize=12.5)
+    fig.text(.60, .775, "Traditional stove a year after purchase", weight="bold", fontsize=12.5)
     bx = fig.add_axes([.60, .10, .375, .62])
     base = old["owns_jikokoa"]["count"]
-    steps = [("Still own the new stove", base, f"{base} of {old['owns_jikokoa']['n']} returning buyers", None),
+    steps = [("Still own the Jikokoa", base, f"{base} of {old['owns_jikokoa']['n']} returning buyers", None),
              ("Kept a traditional stove", old["kept_given_owner"]["count"], None, old["kept_given_owner"]),
-             ("Old stove still works", old["working_given_kept"]["count"], None, old["working_given_kept"]),
+             ("Traditional stove still works", old["working_given_kept"]["count"], None, old["working_given_kept"]),
              ("Used it at least weekly", old["weekly_given_working"]["count"], None, old["weekly_given_working"])]
     for j, (label, cnt, text, item) in enumerate(steps):
         y = len(steps) - 1 - j
@@ -194,14 +195,17 @@ def fig_kenya():
         bx.barh(y, 1, height=.42, color=TRACK)
         bx.barh(y, cnt / base, height=.42, color=TEAL if last else SLATE)
         bx.text(0, y + .36, label, fontsize=10.5, weight="bold" if last else "normal", va="bottom")
-        right = text or f"{cnt} · {item['share']:.0%} of the row above"
+        right = text or f"{cnt} · {item['share']:.0%} of row above"
         bx.text(1, y + .36, right, ha="right", va="bottom", fontsize=9.5, color=TEAL if last else MUTED,
                 weight="bold" if last else "normal")
     week = old["weekly_given_owner"]
-    bx.text(0, -.85, f"{week['share']:.1%} of owners ({week['count']} of {week['n']}) used the old stove weekly",
-            fontsize=10.5, color=TEAL, weight="bold", va="center")
+    bx.text(0, -.62, f"{week['share']:.1%} of Jikokoa owners ({week['count']} of {week['n']})",
+            fontsize=11, color=TEAL, weight="bold", va="center")
+    bx.text(0, -.98, "reported using a traditional stove at least weekly.", fontsize=10, color=TEAL, va="center")
+    bx.text(0, -1.38, f"Bars: share of all {base} owners. Percentages: share of the row above.", fontsize=8.8,
+            color=MUTED, va="center")
     bx.set_xlim(0, 1)
-    bx.set_ylim(-1.15, len(steps) - .25)
+    bx.set_ylim(-1.6, len(steps) - .25)
     bx.set_xticks([])
     bx.set_yticks([])
     finish(fig, "fig3_kenya_rct.png")
