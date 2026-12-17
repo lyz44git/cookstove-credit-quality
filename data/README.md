@@ -37,7 +37,7 @@ of them are used here.
 ## 3. Not used
 
 The Berkeley Carbon Trading Project Voluntary Registry Offsets Database (CC BY 4.0) would add market-wide issuance
-by methodology. It was optional in the brief and is not used: every number here comes from the two sources above.
+by methodology. It is not used: every number here comes from the two sources above.
 
 ## Software
 

@@ -1,0 +1,28 @@
+{
+ "notebook_total_unique_amounts": 26774845.0,
+ "sum_of_project_totals": 26775541.0,
+ "sum_of_by_type_totals": 26879053.0,
+ "projects_sharing_an_amount": [
+  {
+   "protocol_id": "GS 11195",
+   "total_verified_credits": 696
+  },
+  {
+   "protocol_id": "GS3112",
+   "total_verified_credits": 696
+  }
+ ],
+ "projects_with_conflicting_totals": {
+  "GS2744": [
+   33637,
+   38512
+  ]
+ },
+ "projects_in_more_than_one_credit_type": {
+  "GS7438": [
+   "gs_imp_charcoal",
+   "gs_imp_firewood"
+  ]
+ },
+ "note": "by-type totals count a project's full total in each credit type it spans"
+}

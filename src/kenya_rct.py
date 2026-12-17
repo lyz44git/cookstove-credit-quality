@@ -102,9 +102,13 @@ def run(unzipped):
     st["still_own_jikokoa_1y"] = dict(n=int(len(own1)), share=float((own1 == 1).mean()))
     tj1 = b1["el1_g_c5_jiko"].dropna()
     st["kept_traditional_jiko_1y"] = dict(n=int(len(tj1)), share=float((tj1 == 1).mean()))
+    w1 = b1.loc[b1["el1_g_c5_jiko"] == 1, "el1_g_c5_3_work"].dropna()
+    st["traditional_jiko_works_given_kept_1y"] = dict(n=int(len(w1)), share=float((w1 == 1).mean()))
     us1 = b1["el1_g_c5_3_usage"].dropna()
     st["traditional_jiko_use_freq_1y"] = {USAGE_LABELS[int(k)]: int(v) for k, v in us1.value_counts().sort_index().items()}
     st["traditional_jiko_weekly_or_more_share_of_asked_1y"] = float(us1.isin([1, 2]).mean()) if len(us1) else None
+    # the frequency question is asked only of buyers whose old stove still works (questionnaire skip)
+    st["weekly_or_more_counts"] = {"1m": [int(us.isin([1, 2]).sum()), int(len(us))], "1y": [int(us1.isin([1, 2]).sum()), int(len(us1))]}
     # share of all buyers (asked or not) who use the old stove at least weekly, counting not-kept/not-asked as no use
     st["weekly_old_stove_use_share_of_buyers_1y_lower_bound"] = float(us1.isin([1, 2]).sum() / len(own1)) if len(own1) else None
     out["stacking"] = st
@@ -112,26 +116,38 @@ def run(unzipped):
 
 
 def methodology_assumptions(repo):
-    """Charcoal-stove assumptions in the Gill-Wiehl project inputs (project-claimed vs their adjusted)."""
+    """Charcoal-stove savings in the Gill-Wiehl inputs: project-claimed vs their adjusted values, on aligned rows.
+
+    GS447 stores the biomass saved in its baseline column and sets project consumption to zero (sheet
+    recreation_explanation), so a saving share cannot be computed for it. Rows with zero project or baseline
+    consumption in either table are excluded, and both tables use the same rows, so the medians compare like with like.
+    """
     rec = pd.read_excel(pathlib.Path(repo) / "9_27_23_python_inputs_project_recreation_gillwiehl_et_al.xlsx").iloc[1:]
     adj = pd.read_excel(pathlib.Path(repo) / "9_27_23_python_inputs_charc_firewood_baseline_adjusted_gillwiehl_et_al.xlsx").iloc[1:]
-    res = {}
+    num = lambda df, col: pd.to_numeric(df[col], errors="coerce")  # noqa: E731
+    sel = lambda df: (df["stove"] == "gs_imp_charcoal") & (df["stove_year_cohort"].astype(str) != "commercial")  # noqa: E731
+    cand = sel(rec) & sel(adj)
+    assert (rec.loc[cand, "protocol_id"].astype(str) == adj.loc[cand, "protocol_id"].astype(str)).all(), "row order differs"
+    keep = cand.copy()
+    for df in (rec, adj):
+        keep &= (num(df, "kg_charcoal_baseline") > 0) & (num(df, "kg_charcoal_project") > 0)
+    res = {"rows_considered": int(cand.sum()), "rows_kept": int(keep.sum()),
+           "excluded_protocols": sorted(set(rec.loc[cand & ~keep, "protocol_id"].astype(str))),
+           "note": "GS447 excluded: baseline column holds biomass saved and project consumption is zeroed"}
     for name, df in [("project_claimed", rec), ("gillwiehl_adjusted", adj)]:
-        c = df[(df["stove"] == "gs_imp_charcoal") & (df["stove_year_cohort"].astype(str) != "commercial")].copy()
-        for col in ["kg_charcoal_baseline", "kg_charcoal_project", "project_adoption", "project_usage", "project_stacking"]:
-            c[col] = pd.to_numeric(c[col], errors="coerce")
-        c = c[c["kg_charcoal_baseline"] > 0]
-        sav = 1 - c["kg_charcoal_project"] / c["kg_charcoal_baseline"]
+        c = df.loc[keep]
+        sav = 1 - num(c, "kg_charcoal_project") / num(c, "kg_charcoal_baseline")
+        proj_mean = sav.groupby(c["protocol_id"].astype(str)).mean()
         res[name] = dict(n_rows=int(len(c)), n_projects=int(c["protocol_id"].nunique()),
-                         savings_share_median=float(sav.median()), savings_share_p25=float(sav.quantile(.25)), savings_share_p75=float(sav.quantile(.75)),
-                         kg_saved_per_day_median=float((c["kg_charcoal_baseline"] - c["kg_charcoal_project"]).median()),
-                         baseline_kg_per_day_median=float(c["kg_charcoal_baseline"].median()),
-                         usage_median=float(c["project_usage"].median()), stacking_median=float(c["project_stacking"].median()))
+                         savings_share_median=float(sav.median()), savings_share_p25=float(sav.quantile(.25)),
+                         savings_share_p75=float(sav.quantile(.75)), savings_share_median_of_project_means=float(proj_mean.median()),
+                         usage_values=sorted(set(num(c, "project_usage").round(2))),
+                         stacking_inputs_all_zero=bool((num(c, "project_stacking").fillna(0) == 0).all()))
         if name == "gillwiehl_adjusted":
-            # Their corrected chain for GS TPDDTEC domestic rows: usage x (1 - U(0, 0.53)), stacking x U(0, 0.29)
-            net = sav * c["project_usage"] * (1 - 0.53 / 2) * (1 - c["project_stacking"] * 0.29 / 2)
-            res[name]["net_share_before_adoption_median"] = float(net.median())
-            res[name]["net_share_with_mean_adoption_median"] = float(net.median() * (0.40 + 0.58 + 0.92) / 3)
+            # their corrected usage haircut for GS TPDDTEC domestic rows, (1 - U(0, 0.53)) at its mean; the stacking
+            # haircut multiplies project_stacking, which is zero on every kept row, so it changes nothing here
+            net = sav * num(c, "project_usage") * (1 - 0.53 / 2)
+            res[name]["net_of_usage_median"] = float(net.median())
     return res
 
 

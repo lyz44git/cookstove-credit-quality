@@ -94,6 +94,10 @@
    "n": 507,
    "share": 0.5680473372781065
   },
+  "traditional_jiko_works_given_kept_1y": {
+   "n": 288,
+   "share": 0.4791666666666667
+  },
   "traditional_jiko_use_freq_1y": {
    "never": 68,
    "every day": 14,
@@ -102,32 +106,52 @@
    "a few times a year": 11
   },
   "traditional_jiko_weekly_or_more_share_of_asked_1y": 0.2463768115942029,
+  "weekly_or_more_counts": {
+   "1m": [
+    80,
+    226
+   ],
+   "1y": [
+    34,
+    138
+   ]
+  },
   "weekly_old_stove_use_share_of_buyers_1y_lower_bound": 0.06589147286821706
  },
  "methodology_charcoal": {
+  "rows_considered": 13,
+  "rows_kept": 10,
+  "excluded_protocols": [
+   "GS447",
+   "GS5642"
+  ],
+  "note": "GS447 excluded: baseline column holds biomass saved and project consumption is zeroed",
   "project_claimed": {
-   "n_rows": 12,
-   "n_projects": 7,
-   "savings_share_median": 0.5609747392660339,
-   "savings_share_p25": 0.397394097301493,
-   "savings_share_p75": 0.8051923934036548,
-   "kg_saved_per_day_median": 1.2285,
-   "baseline_kg_per_day_median": 3.44,
-   "usage_median": 1.0,
-   "stacking_median": 0.0
+   "n_rows": 10,
+   "n_projects": 6,
+   "savings_share_median": 0.41559706959706966,
+   "savings_share_p25": 0.3932842202791349,
+   "savings_share_p75": 0.698139954722544,
+   "savings_share_median_of_project_means": 0.5609747392660339,
+   "usage_values": [
+    0.78,
+    1.0
+   ],
+   "stacking_inputs_all_zero": true
   },
   "gillwiehl_adjusted": {
-   "n_rows": 13,
-   "n_projects": 7,
+   "n_rows": 10,
+   "n_projects": 6,
    "savings_share_median": 0.2675989818966893,
-   "savings_share_p25": 0.14065400542624584,
-   "savings_share_p75": 0.38650306748466257,
-   "kg_saved_per_day_median": 0.40966101694915236,
-   "baseline_kg_per_day_median": 1.7804237288135591,
-   "usage_median": 1.0,
-   "stacking_median": 0.0,
-   "net_share_before_adoption_median": 0.19668525169406662,
-   "net_share_with_mean_adoption_median": 0.12456732607290884
+   "savings_share_p25": 0.10960334097099736,
+   "savings_share_p75": 0.29091571042565884,
+   "savings_share_median_of_project_means": 0.25771253442660547,
+   "usage_values": [
+    0.78,
+    1.0
+   ],
+   "stacking_inputs_all_zero": true,
+   "net_of_usage_median": 0.18139940550805028
   }
  }
 }
