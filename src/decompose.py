@@ -16,6 +16,31 @@ import gw_model as g  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
+
+def compare_to_notebook(df, vers, corrected, published):
+    """Replay the pinned notebook's legacy stream, then measure drift under the new stream."""
+    rng = np.random.RandomState(4)
+    n = 10_000
+    d = {}
+    for name, tri in g.TRI.items():
+        d[name] = rng.triangular(*tri, n)[None, :]
+        d["req_" + name] = rng.uniform(0, tri[1], n)[None, :]
+    for name in ("fnrb", "kpt_usage", "kpt_stacking"):
+        d[name] = np.empty((len(df), n))
+    for i, row in df.iterrows():
+        mode = row.expfNRB_bailis
+        d["fnrb"][i] = rng.triangular(row.mfNRB_bailis, mode, 1.1 * mode, n)
+        d["kpt_usage"][i] = rng.uniform(0, g.KPT_USAGE_MAX, n)
+        d["kpt_stacking"][i] = rng.uniform(0, g.KPT_STACK_MAX, n)
+    if not published.protocol_id.equals(df.protocol_id):
+        raise ValueError("Notebook and model IDs are out of order")
+    ref = published["mean"].to_numpy()
+    same = vers / g.corrected_vers(df, d).mean(axis=1)
+    np.testing.assert_allclose(same, ref, rtol=1e-10, atol=0)
+    return {"n_rows": len(ref), "same_stream_max_relative_error": float(np.max(abs(same / ref - 1))),
+            "new_stream_max_relative_error": float(np.max(abs(vers / corrected.mean(axis=1) / ref - 1)))}
+
+
 def inverse_p10(q):
     lower = float(np.percentile(q, 10))
     return 1 / lower if lower > 0 else None
@@ -55,6 +80,7 @@ def run(repo, n_draws=10000, seed=4):
 
     # 2. Uncertainty: distribution of Q over draws, and variance share removed by fixing each input group
     v_full = g.corrected_vers(df, d)
+    out["replication"] = compare_to_notebook(df, vers, v_full, pd.read_csv(ROOT / "results/gw_rows.csv"))
     q = g.support(weights, vers, v_full)
     if np.any(q <= 0):
         raise ValueError("Log over-crediting requires positive pooled support")

@@ -191,3 +191,11 @@ def test_analytic_means_are_independent_of_simulation_draws():
     assert means["adoption"].item() == pytest.approx((.4 + .58 + .92)/3)
     assert means["fnrb"].item() == pytest.approx((.1 + .4 + .44)/3)
     assert means["req_adoption"].item() == .29
+
+
+def test_same_stream_row_parity():
+    d = json.loads((ROOT / "results/decomposition.json").read_text())
+    head = json.loads((ROOT / "results/gw_headline.json").read_text())
+    assert d["replication"]["n_rows"] == head["n_rows_project_period_cohort"] == 151
+    assert d["replication"]["same_stream_max_relative_error"] < 1e-10
+    assert head["recreation_max_gap_pct"] < 10

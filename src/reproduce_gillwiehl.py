@@ -41,7 +41,7 @@ def notebook_code(path, stop_marker=None):
             raise ValueError(f"Expected stopping cell not found in {path}")
     code = "\n\n".join(cells)
     # The recreation notebook names an earlier input file (9_11_23) that the repo replaced by 9_27_23.
-    return code.replace("9_11_23_python_inputs", "9_27_23_python_inputs").replace("np.int(", "int(")
+    return code.replace("9_11_23_python_inputs", "9_27_23_python_inputs")
 
 
 def verify_inputs(repo, kenya=None):
@@ -106,6 +106,7 @@ def run(repo, kenya=None):
         "n_projects": int(per_project.shape[0]),
         "n_rows_project_period_cohort": int(per_row.shape[0]),
         "mean_project_over_crediting_stove_day_weighted": float(ns["df_project_weighted_stove_days"].mean().iloc[0]),
+        "recreation_max_gap_pct": float(pct_off.max()),
         "recreation_abs_pct_off_median": float(pct_off.median()),
         "recreation_share_within_10pct": float((pct_off <= 10).mean()),
     }

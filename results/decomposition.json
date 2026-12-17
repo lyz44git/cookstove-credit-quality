@@ -20,6 +20,11 @@
    "other": 0.47998051358318544
   }
  },
+ "replication": {
+  "n_rows": 151,
+  "same_stream_max_relative_error": 4.440892098500626e-16,
+  "new_stream_max_relative_error": 0.010337799680299242
+ },
  "uncertainty": {
   "n_draws": 10000,
   "seed": 4,

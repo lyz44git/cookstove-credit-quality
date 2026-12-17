@@ -7,6 +7,7 @@
  "n_projects": 51,
  "n_rows_project_period_cohort": 151,
  "mean_project_over_crediting_stove_day_weighted": 27.66273897154103,
+ "recreation_max_gap_pct": 6.1537806942434425,
  "recreation_abs_pct_off_median": 0.6367892599524836,
  "recreation_share_within_10pct": 1.0
 }
