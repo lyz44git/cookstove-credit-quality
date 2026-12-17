@@ -1,0 +1,8 @@
+numpy
+pandas
+openpyxl
+pyreadstat
+matplotlib
+seaborn  # imported by the authors' notebook code
+scipy
+pytest

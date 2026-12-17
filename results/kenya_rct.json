@@ -1,0 +1,133 @@
+{
+ "n_households_file": 1011,
+ "iv": {
+  "char_week_usd": {
+   "n": 911,
+   "beta": -1.4830933913921105,
+   "se": 0.33654558021563785,
+   "first_stage_price": -0.028736408225960994,
+   "first_stage_F": 570.4058147171273,
+   "mean_y_high_price": 4.278197805108605,
+   "mean_y_nonbuyers": 4.875558665344835,
+   "pct_of_nonbuyer_mean": -0.30418942590801856,
+   "pct_of_high_price_mean": -0.34666311819924395
+  },
+  "ihs_char_week": {
+   "n": 911,
+   "beta": -0.37947964752653823,
+   "se": 0.09198171987605021,
+   "first_stage_price": -0.028736408225960994,
+   "first_stage_F": 570.4058147171273,
+   "mean_y_high_price": 1.9765623510097716,
+   "mean_y_nonbuyers": 2.097230219914102,
+   "approx_pct": -0.31578264921234733
+  },
+  "char_month_kg": {
+   "n": 911,
+   "beta": -21.540165101399307,
+   "se": 4.887923833866365,
+   "first_stage_price": -0.028736408225960994,
+   "first_stage_F": 570.4058147171273,
+   "mean_y_high_price": 62.135729477431745,
+   "mean_y_nonbuyers": 70.81168457782468,
+   "pct_of_nonbuyer_mean": -0.30418941774681074,
+   "pct_of_high_price_mean": -0.3466631080467622
+  },
+  "log_char_month_kg": {
+   "n": 877,
+   "beta": -0.43308116784916706,
+   "se": 0.08663470311248318,
+   "first_stage_price": -0.028491018828521716,
+   "first_stage_F": 538.7114432143268,
+   "mean_y_high_price": 4.006603331084529,
+   "mean_y_nonbuyers": 4.143540822517288,
+   "approx_pct": -0.35149214831882675
+  },
+  "ihs_bucket_kg_st": {
+   "n": 796,
+   "beta": -0.48095907052167375,
+   "se": 0.08219265539176547,
+   "first_stage_price": -0.027908620995933373,
+   "first_stage_F": 480.5377414642189,
+   "mean_y_high_price": 1.5441897789637247,
+   "mean_y_nonbuyers": 1.6825301551247296,
+   "approx_pct": -0.38180978061168414
+  },
+  "char_week_usd_1y": {
+   "n": 855,
+   "beta": -2.6275462467721153,
+   "se": 0.4432999401553752,
+   "first_stage_price": -0.029923267556424733,
+   "first_stage_F": 595.0064401316251,
+   "mean_y_high_price": 5.421302312058072,
+   "mean_y_nonbuyers": 6.322915440571899,
+   "pct_of_nonbuyer_mean": -0.4155592892974791
+  }
+ },
+ "stacking": {
+  "n_buyers_visit3": 559,
+  "still_own_jikokoa_1m": {
+   "n": 557,
+   "share": 0.9766606822262118
+  },
+  "kept_traditional_jiko_1m": {
+   "n": 544,
+   "share": 0.7555147058823529
+  },
+  "traditional_jiko_works_given_kept_1m": {
+   "n": 411,
+   "share": 0.5498783454987834
+  },
+  "traditional_jiko_use_freq_1m": {
+   "never": 123,
+   "every day": 49,
+   "a few times a week": 31,
+   "a few times a month": 19,
+   "a few times a year": 4
+  },
+  "traditional_jiko_weekly_or_more_share_of_asked_1m": 0.35398230088495575,
+  "still_own_jikokoa_1y": {
+   "n": 516,
+   "share": 0.9825581395348837
+  },
+  "kept_traditional_jiko_1y": {
+   "n": 507,
+   "share": 0.5680473372781065
+  },
+  "traditional_jiko_use_freq_1y": {
+   "never": 68,
+   "every day": 14,
+   "a few times a week": 20,
+   "a few times a month": 25,
+   "a few times a year": 11
+  },
+  "traditional_jiko_weekly_or_more_share_of_asked_1y": 0.2463768115942029,
+  "weekly_old_stove_use_share_of_buyers_1y_lower_bound": 0.06589147286821706
+ },
+ "methodology_charcoal": {
+  "project_claimed": {
+   "n_rows": 12,
+   "n_projects": 7,
+   "savings_share_median": 0.5609747392660339,
+   "savings_share_p25": 0.397394097301493,
+   "savings_share_p75": 0.8051923934036548,
+   "kg_saved_per_day_median": 1.2285,
+   "baseline_kg_per_day_median": 3.44,
+   "usage_median": 1.0,
+   "stacking_median": 0.0
+  },
+  "gillwiehl_adjusted": {
+   "n_rows": 13,
+   "n_projects": 7,
+   "savings_share_median": 0.2675989818966893,
+   "savings_share_p25": 0.14065400542624584,
+   "savings_share_p75": 0.38650306748466257,
+   "kg_saved_per_day_median": 0.40966101694915236,
+   "baseline_kg_per_day_median": 1.7804237288135591,
+   "usage_median": 1.0,
+   "stacking_median": 0.0,
+   "net_share_before_adoption_median": 0.19668525169406662,
+   "net_share_with_mean_adoption_median": 0.12456732607290884
+  }
+ }
+}

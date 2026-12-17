@@ -1,0 +1,71 @@
+import json
+import pathlib
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+import gw_model as g  # noqa: E402
+import kenya_rct as k  # noqa: E402
+
+
+def test_triangular_ppf_matches_numpy_moments():
+    u = np.random.default_rng(0).uniform(size=200_000)
+    x = g._tri_ppf(u, 0.2, 0.5, 0.9)
+    assert abs(x.mean() - (0.2 + 0.5 + 0.9) / 3) < 2e-3
+    assert x.min() >= 0.2 and x.max() <= 0.9
+    assert np.all(g._tri_ppf(u[:5], 0.3, 0.3, 0.3) == 0.3)  # degenerate range
+
+
+def test_shapley_is_exact_and_symmetric():
+    w = dict(adoption=0.3, usage=0.2, stacking=0.1, fnrb=0.05)
+    v = lambda S: sum(w[s] for s in S) + 0.1 * ("adoption" in S and "usage" in S)  # noqa: E731
+    sh = g.shapley(v)
+    assert abs(sum(sh.values()) - (v(frozenset(g.FACTORS)) - v(frozenset()))) < 1e-12
+    assert abs(sh["adoption"] - sh["usage"] - 0.1) < 1e-12  # interaction split equally
+
+
+def test_quality_share_is_one_when_model_equals_claim():
+    df = pd.DataFrame(dict(protocol_id=["a", "a", "b"], stove_days=[1, 3, 2], total_verified_credits=[10, 10, 30]))
+    vers = np.array([2.0, 4.0, 1.0])
+    v = np.tile(vers[:, None], (1, 4))
+    assert np.allclose(g.quality_share(df, vers, v), 1.0)
+    assert np.allclose(g.quality_share(df, vers, v / 2), 0.5)
+
+
+def test_iv_recovers_known_effect():
+    rng = np.random.default_rng(1)
+    n = 4000
+    price = rng.uniform(0, 30, n)
+    wtp = rng.uniform(0, 40, n)
+    u = rng.normal(size=n)
+    buy = (wtp - price + 3 * u > 0).astype(float)  # buying is endogenous (u also moves y)
+    y = 5 - 1.5 * buy + 2 * u + rng.normal(size=n)
+    d = pd.DataFrame(dict(y=y, jikokoa=buy, price_USD=price, finwtp_USD=wtp, treata=rng.integers(0, 3, n),
+                          treatc=rng.integers(0, 3, n), bdmlo=(price < 15).astype(float)))
+    r = k.iv_2sls(d, "y", controls=())
+    assert abs(r["beta"] + 1.5) < 4 * r["se"]
+    assert r["first_stage_F"] > 100
+
+
+@pytest.mark.skipif(not (ROOT / "results/gw_headline.json").exists(), reason="run src/reproduce_gillwiehl.py first")
+def test_headline_reproduces_paper():
+    h = json.loads((ROOT / "results/gw_headline.json").read_text())
+    assert round(h["times_over_credited"], 1) == 9.2
+    assert h["n_projects"] == 51
+
+
+@pytest.mark.skipif(not (ROOT / "results/decomposition.json").exists(), reason="run src/decompose.py first")
+def test_decomposition_adds_up():
+    p = json.loads((ROOT / "results/decomposition.json").read_text())["point"]
+    assert abs(sum(p["log_shares"].values()) - 1) < 1e-9
+    assert abs(np.prod(list(p["factor_multipliers"].values())) - p["over_crediting_at_expected_inputs"]) < 1e-6
+
+
+@pytest.mark.skipif(not (ROOT / "results/kenya_rct.json").exists(), reason="run src/kenya_rct.py first")
+def test_kenya_matches_published_table2_col5():
+    r = json.loads((ROOT / "results/kenya_rct.json").read_text())["iv"]["ihs_bucket_kg_st"]
+    assert round(r["beta"], 2) == -0.48 and round(r["se"], 2) == 0.08 and r["n"] == 796

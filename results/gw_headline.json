@@ -1,0 +1,12 @@
+{
+ "times_over_credited": 9.208567566896663,
+ "ci_lower_authors_formula": 6.900244063354325,
+ "ci_upper_authors_formula": 11.516891070439002,
+ "total_verified_credits": 26774845.0,
+ "credits_after_correction": 2907601.5140781845,
+ "n_projects": 51,
+ "n_rows_project_period_cohort": 151,
+ "mean_project_over_crediting_stove_day_weighted": 27.66273897154103,
+ "recreation_abs_pct_off_median": 0.6367892599524836,
+ "recreation_share_within_10pct": 1.0
+}
