@@ -1,6 +1,6 @@
 # Data
 
-The original workbooks, notebooks and household file are omitted. `data/raw/` and `data/work/` are git-ignored.
+The original workbooks, notebooks and household files are omitted. `data/raw/` and `data/work/` are git-ignored.
 From the checkout root, install the tested versions in an isolated environment.
 Use CPython 3.13 (tested with 3.13.9) and Bash.
 
@@ -44,6 +44,10 @@ Download `166661-V1.zip` to `data/raw/kenya_stove_166661/` and unzip into `unzip
 | --- | --- |
 | `166661-V1.zip` | `2e014c0e2cd6e86430eefe93f755f84314433f15677e40f36e53de475f5062c6` |
 | `unzipped/Data/Clean/Visit123_E1_analysis_replication.dta` | `a752ec94ee1baa5385c4a4a108b796505935932f6878015fd4f144c81294dc75` |
+| `unzipped/Data/Clean/Visit123_analysis_replication_noPII.dta` | `9f277fee2967f62c6872c8e71b00ff5b360adda936f8b184c4d17e2a9dddb105` |
+
+The authors' `Do/Tables.do` uses the visit file for the ash regression. The analysis matches
+its ash variables and controls by respondent against the combined endline file before estimation.
 
 The package README notes that a few figures depend on personally identifying data and cannot be replicated; none
 of them are used here.

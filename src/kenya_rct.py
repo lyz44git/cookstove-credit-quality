@@ -21,6 +21,7 @@ import gw_model as g  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILE = "Data/Clean/Visit123_E1_analysis_replication.dta"
+ASH_FILE = "Data/Clean/Visit123_analysis_replication_noPII.dta"
 CONTROLS = ("d_charcoalbuy_KSH spend50 savings_KSH b_incomeself_KSH RiskAverse CreditConstrained b_residents "
             "b_children d_jikokoalast_years v1_beliefs_annual_mean v1_beliefs_annual_sd").split()
 USAGE_LABELS = {0: "never", 1: "every day", 2: "a few times a week", 3: "a few times a month", 4: "a few times a year"}
@@ -71,6 +72,19 @@ def iv_2sls(data, y, endog="jikokoa", instr="price_USD", exog=("finwtp_USD",), a
                 mean_y_nonbuyers=float(d.loc[d[endog] == 0, y].mean()))
 
 
+def match_ash_inputs(unzipped, merged_visits):
+    """Tables.do reads the pre-merge file. Match before dropping incomplete IV records."""
+    cols = ["respondent_id", "Visit3", "ihs_bucket_kg_st", "bucket_kg_st", "jikokoa",
+            "price_USD", "finwtp_USD", "treata", "treatc", "bdmlo", *CONTROLS]
+    source, _ = pyreadstat.read_dta(str(pathlib.Path(unzipped) / ASH_FILE), usecols=cols)
+    original = source.loc[source["Visit3"].eq(1), cols]
+    def keyed(frame):
+        return frame[cols].set_index("respondent_id", verify_integrity=True).sort_index()
+    if not keyed(original).equals(keyed(merged_visits)):
+        raise ValueError("Ash IV records differ between the authors' visit and endline files")
+    return {"table_source": ASH_FILE, "endline_source": FILE, "matched_visits": len(original)}
+
+
 def run(unzipped):
     raw = load(unzipped)
     if raw["respondent_id"].isna().any() or not raw["respondent_id"].is_unique:
@@ -78,6 +92,7 @@ def run(unzipped):
     out = {"n_households_file": int(len(raw)), "baseline_controls": len(CONTROLS),
            "recall_upper_quantile": RECALL_QUANTILE}
     v3 = raw[raw["Visit3"] == 1].copy()
+    out["ash_input_check"] = match_ash_inputs(unzipped, v3)
     v3["char_week_usd"] = winsor_p99(v3["g_char_week_v3_USD"])
     v3["char_month_kg"] = winsor_p99(v3["char_used_month_kg"])
     v3["ihs_char_week"] = np.arcsinh(v3["char_week_usd"])

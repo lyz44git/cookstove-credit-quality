@@ -58,8 +58,9 @@ def verify_inputs(repo, kenya=None):
     if kenya is not None:
         comparator = "9_29_23_df_v8_with_stove_extrap_vcm_final.xlsx"
         inputs.append((repo / comparator, comparator))
-        dta = "unzipped/Data/Clean/Visit123_E1_analysis_replication.dta"
-        inputs.append((kenya / pathlib.Path(dta).relative_to("unzipped"), dta))
+        for filename in ("Visit123_E1_analysis_replication.dta", "Visit123_analysis_replication_noPII.dta"):
+            relative = pathlib.Path("Data/Clean") / filename
+            inputs.append((kenya / relative, f"unzipped/{relative.as_posix()}"))
         archive = kenya.parent / "166661-V1.zip"
         if archive.exists():
             inputs.append((archive, archive.name))

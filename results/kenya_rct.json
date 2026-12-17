@@ -2,6 +2,11 @@
  "n_households_file": 1011,
  "baseline_controls": 11,
  "recall_upper_quantile": 0.99,
+ "ash_input_check": {
+  "table_source": "Data/Clean/Visit123_analysis_replication_noPII.dta",
+  "endline_source": "Data/Clean/Visit123_E1_analysis_replication.dta",
+  "matched_visits": 924
+ },
  "iv": {
   "char_week_usd": {
    "n": 911,

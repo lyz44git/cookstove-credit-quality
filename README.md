@@ -100,7 +100,8 @@ A household ash response to purchasing one stove model in one city cannot valida
 <details>
 <summary>Estimation, sample selection and other outcomes</summary>
 
-- The ash coefficient (-0.48, n = 796) matches the [published ash column](https://www.susannaberkouwer.com/2022AERBerkouwerDean.pdf#page=16) at displayed precision.
+- I matched all 924 visit records in the authors’ regression file to the combined follow-up file on respondent ID and verified identical ash regression inputs before dropping incomplete cases.
+  The ash coefficient (-0.48, n = 796) matches the [published ash column](https://www.susannaberkouwer.com/2022AERBerkouwerDean.pdf#page=16) at displayed precision.
   My robust standard error (0.0822) and the homoskedastic estimate following the authors’ code (0.0830) both round to 0.08.
   My two-stage least squares model uses the random price drawn under the Becker–DeGroot–Marschak (BDM) mechanism, elicited willingness to pay, attention and credit arm indicators and 11 baseline controls.
   I compute a robust first-stage F of 481 on the ash sample. The supplied ash measure receives no further trimming. The figure’s interval uses my robust standard error.

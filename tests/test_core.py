@@ -229,3 +229,12 @@ def test_only_pinned_workbooks_are_selected(monkeypatch):
     check = reconcile_weights.cross_check(ROOT, projects)
     assert check["n_agree"] == 1
     assert paths == [reconcile_weights.COMPARATOR, g.REC_FILE, g.ADJ_FILE]
+
+
+def test_ash_visit_file_matches_before_complete_case_selection():
+    kdata = json.loads((ROOT / "results/kenya_rct.json").read_text())
+    audit = kdata["ash_input_check"]
+    assert audit["table_source"] == k.ASH_FILE
+    assert audit["endline_source"] == k.FILE
+    assert audit["matched_visits"] == 924
+    assert kdata["iv"]["ihs_bucket_kg_st"]["n"] < audit["matched_visits"] <= kdata["n_households_file"]
