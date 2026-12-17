@@ -104,8 +104,8 @@ def fig_decomposition():
 def fig_discount():
     rows = sorted(read("decomposition.json")["by_type"], key=lambda r: r["Q_p10"])
     H = 6.1
-    fig = canvas(H, "How much of each credit's claimed reduction does the model support?",
-                 "Modeled support by stove type. Screening scenario, not a purchase rule.")
+    fig = canvas(H, "Modeled support per credit by stove type",
+                 "Share of each credit's claimed reduction supported by the model. Screening scenario, not a purchase rule.")
     lx = .025
     lx = word(fig, lx, 1 - 1.0 / H, "●", color=TEAL, fontsize=12) + .005
     lx = word(fig, lx, 1 - 1.0 / H, "Monitoring records only", color=INK, fontsize=10) + .03
