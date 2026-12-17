@@ -199,3 +199,16 @@ def test_same_stream_row_parity():
     assert d["replication"]["n_rows"] == head["n_rows_project_period_cohort"] == 151
     assert d["replication"]["same_stream_max_relative_error"] < 1e-10
     assert head["recreation_max_gap_pct"] < 10
+
+
+def test_readme_rendered_from_results():
+    import re
+    import readme
+    text = (ROOT / "README.md").read_text()
+    assert text == readme.render(ROOT)
+    # No hard-coded numerals in the template's visible prose. Links have stable identifiers.
+    template = (ROOT / "src/report.md.in").read_text()
+    prose = re.sub(r"\]\([^)]*\)|\{[^}]+\}", "", template)
+    assert not re.search(r"\d", prose)
+    for path in re.findall(r"\]\((?!https://|#)([^)]+)\)", text):
+        assert (ROOT / path).exists(), path

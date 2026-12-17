@@ -41,8 +41,12 @@ def compare_to_notebook(df, vers, corrected, published):
             "new_stream_max_relative_error": float(np.max(abs(vers / corrected.mean(axis=1) / ref - 1)))}
 
 
+SCREEN = 10
+INTERVAL = (5, 95)
+
+
 def inverse_p10(q):
-    lower = float(np.percentile(q, 10))
+    lower = float(np.percentile(q, SCREEN))
     return 1 / lower if lower > 0 else None
 
 
@@ -96,9 +100,10 @@ def run(repo, n_draws=10000, seed=4):
         var_share[k] = float(1 - (-np.log(g.quality_share(df, vers, g.corrected_vers(df, dk)))).var() / base_var)
     pct = lambda a, p: float(np.percentile(a, p))  # noqa: E731
     out["uncertainty"] = dict(
+        screen_percentile=SCREEN, interval_percentiles=INTERVAL,
         n_draws=n_draws, seed=seed, fnrb_common_seed=seed + 1, credits_per_tonne_at_p10=inverse_p10(q),
-        Q_mean=float(q.mean()), Q_p5=pct(q, 5), Q_p10=pct(q, 10), Q_p50=pct(q, 50), Q_p95=pct(q, 95),
-        over_crediting_p5=float(1 / pct(q, 95)), over_crediting_p50=float(1 / pct(q, 50)), over_crediting_p95=float(1 / pct(q, 5)),
+        Q_mean=float(q.mean()), Q_p5=pct(q, INTERVAL[0]), Q_p10=pct(q, SCREEN), Q_p50=pct(q, 50), Q_p95=pct(q, INTERVAL[1]),
+        over_crediting_p5=float(1 / pct(q, INTERVAL[1])), over_crediting_p50=float(1 / pct(q, 50)), over_crediting_p95=float(1 / pct(q, INTERVAL[0])),
         variance_share_removed_by_fixing=var_share)
 
     # Common and row-specific fNRB have exactly the same marginal means.

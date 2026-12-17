@@ -17,4 +17,6 @@ echo "Audit inputs verified and notebooks reproduced."
 "$PYTHON" -IB src/kenya_rct.py "$KE" "$GW" > /dev/null
 "$PYTHON" -IB src/reconcile_weights.py > /dev/null
 "$PYTHON" -IB src/figures.py
+"$PYTHON" -IB src/readme.py
+echo "Portfolio, Nairobi analysis, reconciliation, figures and README rebuilt."
 "$PYTHON" -IB -m pytest -p no:cacheprovider -q tests

@@ -26,6 +26,11 @@
   "new_stream_max_relative_error": 0.010337799680299242
  },
  "uncertainty": {
+  "screen_percentile": 10,
+  "interval_percentiles": [
+   5,
+   95
+  ],
   "n_draws": 10000,
   "seed": 4,
   "fnrb_common_seed": 5,
