@@ -86,3 +86,23 @@ def test_iv_rejects_constant_instrument():
     data = pd.DataFrame({"price_USD": 3, "jikokoa": [0, 1, 0, 1], "y": [3, 9, 5, 4]})
     with pytest.raises(ValueError, match="first-stage"):
         k.iv_2sls(data, "y", controls=(), arms=(), exog=())
+
+
+@pytest.mark.parametrize("wave,buyers,owners,kept,working,weekly", [
+    ("1m", 559, 544, 411, 226, 80), ("1y", 516, 507, 288, 138, 34)])
+def test_old_stove_questionnaire(wave, buyers, owners, kept, working, weekly):
+    s = json.loads((ROOT / "results/kenya_rct.json").read_text())["stacking"][wave]
+    assert s["buyers_at_followup"] == buyers
+    assert s["owns_jikokoa"]["count"] == owners
+    assert s["kept_given_owner"] == k.fraction(kept, owners)
+    assert s["working_given_kept"] == k.fraction(working, kept)
+    assert s["weekly_given_working"] == k.fraction(weekly, working)
+    assert s["weekly_given_owner"] == k.fraction(weekly, owners)
+    assert s["weekly_lower_bound_all_followup_buyers"] == k.fraction(weekly, buyers)
+    assert sum(s["frequency_given_working"].values()) == working
+
+
+def test_missing_frequency_is_not_silently_counted_as_never():
+    broken = pd.DataFrame(dict(g_jikokoa=[1], g_c5_jiko=[1], g_c5_3_work=[1], g_c5_3_usage=[np.nan]))
+    with pytest.raises(ValueError, match="out-of-route"):
+        k.old_stove_path(broken)

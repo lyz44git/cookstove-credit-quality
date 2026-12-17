@@ -110,34 +110,40 @@ def run(unzipped):
         "grams_n": grams["n"],
     }
 
-    # Stacking and continued use among buyers (descriptive; buyers are self-selected by WTP and price)
-    buy = v3[v3["jikokoa"] == 1]
-    st = {"n_buyers_visit3": int(len(buy))}
-    own = buy["g_jikokoa"].dropna()
-    st["still_own_jikokoa_1m"] = dict(n=int(len(own)), share=float((own == 1).mean()))
-    tj = buy["g_c5_jiko"].dropna()
-    st["kept_traditional_jiko_1m"] = dict(n=int(len(tj)), share=float((tj == 1).mean()))
-    w = buy.loc[buy["g_c5_jiko"] == 1, "g_c5_3_work"].dropna()
-    st["traditional_jiko_works_given_kept_1m"] = dict(n=int(len(w)), share=float((w == 1).mean()))
-    us = buy["g_c5_3_usage"].dropna()
-    st["traditional_jiko_use_freq_1m"] = {USAGE_LABELS[int(k)]: int(v) for k, v in us.value_counts().sort_index().items()}
-    st["traditional_jiko_weekly_or_more_share_of_asked_1m"] = float(us.isin([1, 2]).mean()) if len(us) else None
-    b1 = raw[(raw["jikokoa"] == 1) & (raw["Endline1"] == 1)]
-    own1 = b1["el1_g_jikokoa"].dropna()
-    st["still_own_jikokoa_1y"] = dict(n=int(len(own1)), share=float((own1 == 1).mean()))
-    tj1 = b1["el1_g_c5_jiko"].dropna()
-    st["kept_traditional_jiko_1y"] = dict(n=int(len(tj1)), share=float((tj1 == 1).mean()))
-    w1 = b1.loc[b1["el1_g_c5_jiko"] == 1, "el1_g_c5_3_work"].dropna()
-    st["traditional_jiko_works_given_kept_1y"] = dict(n=int(len(w1)), share=float((w1 == 1).mean()))
-    us1 = b1["el1_g_c5_3_usage"].dropna()
-    st["traditional_jiko_use_freq_1y"] = {USAGE_LABELS[int(k)]: int(v) for k, v in us1.value_counts().sort_index().items()}
-    st["traditional_jiko_weekly_or_more_share_of_asked_1y"] = float(us1.isin([1, 2]).mean()) if len(us1) else None
-    # the frequency question is asked only of buyers whose old stove still works (questionnaire skip)
-    st["weekly_or_more_counts"] = {"1m": [int(us.isin([1, 2]).sum()), int(len(us))], "1y": [int(us1.isin([1, 2]).sum()), int(len(us1))]}
-    # share of all buyers (asked or not) who use the old stove at least weekly, counting not-kept/not-asked as no use
-    st["weekly_old_stove_use_share_of_buyers_1y_lower_bound"] = float(us1.isin([1, 2]).sum() / len(own1)) if len(own1) else None
-    out["stacking"] = st
+    out["stacking"] = {
+        "1m": old_stove_path(v3[v3["jikokoa"] == 1]),
+        "1y": old_stove_path(raw[(raw["jikokoa"] == 1) & (raw["Endline1"] == 1)], "el1_"),
+    }
     return out
+
+
+def fraction(count, n):
+    return {"count": int(count), "n": int(n), "share": float(count / n) if n else None}
+
+
+def old_stove_path(buyers, prefix=""):
+    """Survey flow in Visit 3 and Endline 1. Unasked buyers outside the path remain unknown."""
+    own, kept, works, freq = (buyers[prefix + key] for key in
+                              ["g_jikokoa", "g_c5_jiko", "g_c5_3_work", "g_c5_3_usage"])
+    for field in (own, kept, works):
+        if not field.dropna().isin([0, 1]).all():
+            raise ValueError(f"Invalid yes/no code in {field.name}")
+    for field, gate in ((kept, own), (works, kept), (freq, works)):
+        if not field.notna().equals(gate.eq(1)):
+            raise ValueError(f"Unexpected missing or out-of-route answer in {field.name}")
+    if not freq.dropna().isin(USAGE_LABELS).all():
+        raise ValueError("Unknown frequency code")
+    weekly = int(freq.isin([1, 2]).sum())
+    return {
+        "buyers_at_followup": len(buyers),
+        "owns_jikokoa": fraction(own.eq(1).sum(), own.count()),
+        "kept_given_owner": fraction(kept.eq(1).sum(), kept.count()),
+        "working_given_kept": fraction(works.eq(1).sum(), works.count()),
+        "weekly_given_working": fraction(weekly, freq.count()),
+        "weekly_given_owner": fraction(weekly, kept.count()),
+        "weekly_lower_bound_all_followup_buyers": fraction(weekly, len(buyers)),
+        "frequency_given_working": {label: int(freq.eq(code).sum()) for code, label in USAGE_LABELS.items()},
+    }
 
 
 def methodology_assumptions(repo):

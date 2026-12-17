@@ -82,58 +82,86 @@
   "grams_n": 796
  },
  "stacking": {
-  "n_buyers_visit3": 559,
-  "still_own_jikokoa_1m": {
-   "n": 557,
-   "share": 0.9766606822262118
+  "1m": {
+   "buyers_at_followup": 559,
+   "owns_jikokoa": {
+    "count": 544,
+    "n": 557,
+    "share": 0.9766606822262118
+   },
+   "kept_given_owner": {
+    "count": 411,
+    "n": 544,
+    "share": 0.7555147058823529
+   },
+   "working_given_kept": {
+    "count": 226,
+    "n": 411,
+    "share": 0.5498783454987834
+   },
+   "weekly_given_working": {
+    "count": 80,
+    "n": 226,
+    "share": 0.35398230088495575
+   },
+   "weekly_given_owner": {
+    "count": 80,
+    "n": 544,
+    "share": 0.14705882352941177
+   },
+   "weekly_lower_bound_all_followup_buyers": {
+    "count": 80,
+    "n": 559,
+    "share": 0.14311270125223613
+   },
+   "frequency_given_working": {
+    "never": 123,
+    "every day": 49,
+    "a few times a week": 31,
+    "a few times a month": 19,
+    "a few times a year": 4
+   }
   },
-  "kept_traditional_jiko_1m": {
-   "n": 544,
-   "share": 0.7555147058823529
-  },
-  "traditional_jiko_works_given_kept_1m": {
-   "n": 411,
-   "share": 0.5498783454987834
-  },
-  "traditional_jiko_use_freq_1m": {
-   "never": 123,
-   "every day": 49,
-   "a few times a week": 31,
-   "a few times a month": 19,
-   "a few times a year": 4
-  },
-  "traditional_jiko_weekly_or_more_share_of_asked_1m": 0.35398230088495575,
-  "still_own_jikokoa_1y": {
-   "n": 516,
-   "share": 0.9825581395348837
-  },
-  "kept_traditional_jiko_1y": {
-   "n": 507,
-   "share": 0.5680473372781065
-  },
-  "traditional_jiko_works_given_kept_1y": {
-   "n": 288,
-   "share": 0.4791666666666667
-  },
-  "traditional_jiko_use_freq_1y": {
-   "never": 68,
-   "every day": 14,
-   "a few times a week": 20,
-   "a few times a month": 25,
-   "a few times a year": 11
-  },
-  "traditional_jiko_weekly_or_more_share_of_asked_1y": 0.2463768115942029,
-  "weekly_or_more_counts": {
-   "1m": [
-    80,
-    226
-   ],
-   "1y": [
-    34,
-    138
-   ]
-  },
-  "weekly_old_stove_use_share_of_buyers_1y_lower_bound": 0.06589147286821706
+  "1y": {
+   "buyers_at_followup": 516,
+   "owns_jikokoa": {
+    "count": 507,
+    "n": 516,
+    "share": 0.9825581395348837
+   },
+   "kept_given_owner": {
+    "count": 288,
+    "n": 507,
+    "share": 0.5680473372781065
+   },
+   "working_given_kept": {
+    "count": 138,
+    "n": 288,
+    "share": 0.4791666666666667
+   },
+   "weekly_given_working": {
+    "count": 34,
+    "n": 138,
+    "share": 0.2463768115942029
+   },
+   "weekly_given_owner": {
+    "count": 34,
+    "n": 507,
+    "share": 0.0670611439842209
+   },
+   "weekly_lower_bound_all_followup_buyers": {
+    "count": 34,
+    "n": 516,
+    "share": 0.06589147286821706
+   },
+   "frequency_given_working": {
+    "never": 68,
+    "every day": 14,
+    "a few times a week": 20,
+    "a few times a month": 25,
+    "a few times a year": 11
+   }
+  }
  },
  "methodology_charcoal": {
   "rows_considered": 13,

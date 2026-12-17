@@ -78,16 +78,15 @@ def fig_kenya():
     a.set_ylabel("Saving, share of baseline")
     a.set_ylim(0, 1)
     a.set_title("Charcoal savings: inputs vs experiment\n(exploratory; measures differ)", loc="left", fontsize=9)
-    st = k["stacking"]
-    labs = ["Kept old\nstove\n(all buyers)", "Old stove\nworks (of\nthose kept)", "Used weekly\nor more (of\nworking ones)"]
-    wk = st["weekly_or_more_counts"]["1y"]
-    v2 = [st["kept_traditional_jiko_1y"]["share"], st["traditional_jiko_works_given_kept_1y"]["share"], wk[0] / wk[1]]
+    st = k["stacking"]["1y"]
+    labs = ["Kept old stove\n(of owners)", "Still works\n(of those kept)", "At least weekly\n(of working ones)"]
+    v2 = [st[key]["share"] for key in ("kept_given_owner", "working_given_kept", "weekly_given_working")]
     b.bar(range(3), v2, color=[MUTED, MUTED, INK], width=0.6)
     for i, v in enumerate(v2):
         b.text(i, v + 0.03, f"{v:.0%}", ha="center")
     b.set_xticks(range(3), labs, fontsize=7.5)
     b.set_ylim(0, 1.1)
-    b.set_title("Old stove one year after purchase\n(responding buyers)", loc="left", fontsize=9)
+    b.set_title("Old stove one year after purchase\n(buyers still owning a Jikokoa)", loc="left", fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.text(0.01, 0.015, "Left, bars 1-3: median of 10 aligned project rows in 6 projects (whisker: IQR); bar 4: IV estimate (whisker: approx. 95% CI).", fontsize=7, color=MUTED)
     fig.savefig(ROOT / "figures/fig3_kenya_rct.png", dpi=200, bbox_inches="tight")
