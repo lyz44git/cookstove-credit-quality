@@ -136,3 +136,19 @@ def test_reordering_within_project_is_detected():
     g.validate_alignment(x, x)
     with pytest.raises(ValueError, match="not aligned"):
         g.validate_alignment(x, x.iloc[::-1].reset_index(drop=True))
+
+
+def test_reconciliation_keeps_unknowns_and_reproduces_jensen_order():
+    w = json.loads((ROOT / "results/weights_reconciliation.json").read_text())
+    assert w["sum_of_project_totals"] - w["notebook_total_unique_amounts"] == 696
+    assert w["projects_with_conflicting_totals"] == {"GS2744": [33637, 38512]}
+    assert list(w["projects_in_more_than_one_credit_type"]) == ["GS7438"]
+    comp = w["issuance_check"]
+    assert comp["unmatched_ids"] == ["VCS1721"]
+    assert comp["other_discrepancies"]["GS3112"] == {"audit_weight": 696, "issuance": 0}
+    assert len(comp["design_ids"]) == comp["design_zero_issued"] == 8
+    assert comp["n_agree"] == 41
+    assert comp["lookup_using_recreation_id"] == {"GS 2077": "VCS2077"}
+    x = w["same_rows_and_project_weights"]
+    assert x["ratio_first"] == pytest.approx(9.2100374)
+    assert x["share_first"] == pytest.approx(7.3250659)

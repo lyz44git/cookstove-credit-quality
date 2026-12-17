@@ -1,6 +1,8 @@
 {
  "notebook_total_unique_amounts": 26774845.0,
+ "notebook_corrected_unique_amounts": 2907601.5140781845,
  "sum_of_project_totals": 26775541.0,
+ "sum_of_corrected_project_totals": 2907213.053495923,
  "sum_of_by_type_totals": 26879053.0,
  "projects_sharing_an_amount": [
   {
@@ -24,5 +26,38 @@
    "gs_imp_firewood"
   ]
  },
- "note": "by-type totals count a project's full total in each credit type it spans"
+ "same_rows_and_project_weights": {
+  "ratio_first": 9.210037416350488,
+  "share_first": 7.325065903011519
+ },
+ "issuance_check": {
+  "source_column": "Total Credits Issued May 2023",
+  "n_agree": 41,
+  "design_ids": [
+   "GS11330",
+   "GS10884",
+   "GS11352",
+   "GS11507",
+   "GS11509",
+   "GS2513",
+   "GS4677",
+   "GS7578"
+  ],
+  "design_weight": 1083161.0,
+  "design_zero_issued": 8,
+  "other_discrepancies": {
+   "GS3112": {
+    "audit_weight": 696.0,
+    "issuance": 0.0
+   }
+  },
+  "unmatched_ids": [
+   "VCS1721"
+  ],
+  "lookup_using_recreation_id": {
+   "GS 2077": "VCS2077"
+  },
+  "note": "This is a historical snapshot in the authors' repository. Missing matches remain unknown."
+ },
+ "note": "The notebook sums distinct amounts on both sides. The project CSV keeps the first amount per ID."
 }

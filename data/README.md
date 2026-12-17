@@ -29,7 +29,10 @@ Commit used: `36ef87d8141559b0ba28fab4fd4dafb66ecfce76` (2023-12-12). SHA-256 of
 | `9_27_23_python_inputs_project_recreation_gillwiehl_et_al.xlsx` | `04e765f4c855433b14606751f2b805b73b0dd93d240018be2cc945bc087dfc51` |
 | `Gill-Wiehl_et_al_project_recreation.ipynb` | `4ca412763f6aab91827dd12cb47e188f4d72b1905f3f1e50136e0cd1a138bce6` |
 | `Gill-Wiehl_et_al_Figure_3a_all_factors.ipynb` | `c4ffed9f4c75671da9dc9f88532b78eeaa4cf1416d77a19b73b646b68b92117a` |
+| `9_29_23_df_v8_with_stove_extrap_vcm_final.xlsx` | `0bfb732baa78ad455b9befd5ce049251e8ce3bb5d21e306e44cad792fd26a69c` |
 
+The last workbook is used only to cross-check the audit weights against the authors'
+May 2023 issuance column. The full sample and the authors' notebooks remain unchanged.
 The analysis reads the pinned clone without modifying it. `src/reproduce_gillwiehl.py` runs the spreadsheets in temporary storage under `data/work/` and retains `gw_run/VERS.xlsx`.
 
 ## 2. Berkouwer & Dean (2022, AER): replication package
