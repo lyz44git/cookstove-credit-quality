@@ -1,7 +1,18 @@
 # Data
 
-Neither input is redistributed here (neither states a licence). `data/raw/` and `data/work/` are git-ignored.
-Download both, place them as below, check the hashes, then run `./run_all.sh` from the project root.
+The original workbooks, notebooks and household file are omitted. `data/raw/` and `data/work/` are git-ignored.
+From the checkout root, install the tested versions in an isolated environment.
+Use CPython 3.13 (tested with 3.13.9) and Bash.
+
+```bash
+python3.13 -m venv data/work/venv
+data/work/venv/bin/python3 -m pip install -r requirements.txt
+```
+
+Obtain both input packages below, then run `./run_all.sh`. The script prefers this local
+environment. Set `PYTHON` to an interpreter path to override it. It verifies the files
+it reads against the hashes below before executing notebook code. The ZIP itself is optional
+after extraction. If present its hash is also checked. Do not commit either dataset.
 
 ## 1. Gill-Wiehl, Kammen & Haya (2024): code and project inputs
 
@@ -19,7 +30,7 @@ Commit used: `36ef87d8141559b0ba28fab4fd4dafb66ecfce76` (2023-12-12). SHA-256 of
 | `Gill-Wiehl_et_al_project_recreation.ipynb` | `4ca412763f6aab91827dd12cb47e188f4d72b1905f3f1e50136e0cd1a138bce6` |
 | `Gill-Wiehl_et_al_Figure_3a_all_factors.ipynb` | `c4ffed9f4c75671da9dc9f88532b78eeaa4cf1416d77a19b73b646b68b92117a` |
 
-The clone is never modified: `src/reproduce_gillwiehl.py` copies the spreadsheets to `data/work/gw_run/`.
+The analysis reads the pinned clone without modifying it. `src/reproduce_gillwiehl.py` runs the spreadsheets in temporary storage under `data/work/` and retains `gw_run/VERS.xlsx`.
 
 ## 2. Berkouwer & Dean (2022, AER): replication package
 
@@ -34,11 +45,11 @@ Download `166661-V1.zip` to `data/raw/kenya_stove_166661/` and unzip into `unzip
 The package README notes that a few figures depend on personally identifying data and cannot be replicated; none
 of them are used here.
 
-## 3. Not used
+Extract the archive with the following command if needed.
 
-The Berkeley Carbon Trading Project Voluntary Registry Offsets Database (CC BY 4.0) would add market-wide issuance
-by methodology. It is not used: every number here comes from the two sources above.
+```bash
+unzip data/raw/kenya_stove_166661/166661-V1.zip -d data/raw/kenya_stove_166661/unzipped
+```
 
-## Software
-
-Python 3.13.9, numpy 2.1.3, pandas 2.2.3, matplotlib 3.10.0, pyreadstat 1.3.5 (see `requirements.txt`).
+The script expects `Data/Clean/` directly inside `unzipped/`. The package contains
+Stata scripts and questionnaires for inspection. Running this analysis requires Python only.

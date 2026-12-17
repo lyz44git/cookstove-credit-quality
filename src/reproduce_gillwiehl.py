@@ -1,14 +1,16 @@
 """Reproduce the headline of Gill-Wiehl, Kammen & Haya (2024, Nature Sustainability).
 
 Runs the authors' own arithmetic (two notebooks from their public repository, audited:
-pandas/numpy only, reads and writes local .xlsx files) in a scratch copy under data/work/,
-so the repository files are never modified. Outputs derived numbers only.
+reads inputs and writes local .xlsx files) in a scratch copy under data/work/,
+so the repository files are never modified. Exports project fields and derived estimates.
 
 Usage: python -I src/reproduce_gillwiehl.py data/raw/gillwiehl_repo
 """
+import hashlib
 import json
 import pathlib
 import shutil
+import tempfile
 import sys
 import os
 
@@ -34,28 +36,60 @@ def notebook_code(path, stop_marker=None):
         cells.append(src)
         if stop_marker and stop_marker in src:
             break
+    else:
+        if stop_marker:
+            raise ValueError(f"Expected stopping cell not found in {path}")
     code = "\n\n".join(cells)
     # The recreation notebook names an earlier input file (9_11_23) that the repo replaced by 9_27_23.
     return code.replace("9_11_23_python_inputs", "9_27_23_python_inputs").replace("np.int(", "int(")
 
 
-def run(repo):
+def verify_inputs(repo, kenya=None):
+    """Read expected hashes from the versioned input manifest in data/README.md."""
+    manifest = {}
+    for line in (ROOT / "data/README.md").read_text().splitlines():
+        if line.startswith("| `"):
+            name, digest = line.split("`")[1::2]
+            manifest[name] = digest
+    files = [RECREATION_NB, ALL_FACTORS_NB,
+             "9_27_23_python_inputs_project_recreation_gillwiehl_et_al.xlsx",
+             "9_27_23_python_inputs_charc_firewood_baseline_adjusted_gillwiehl_et_al.xlsx"]
+    inputs = [(repo / name, name) for name in files]
+    if kenya is not None:
+        dta = "unzipped/Data/Clean/Visit123_E1_analysis_replication.dta"
+        inputs.append((kenya.parent / dta, dta))
+        archive = kenya.parent / "166661-V1.zip"
+        if archive.exists():
+            inputs.append((archive, archive.name))
+    for path, key in inputs:
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing {path}. Follow data/README.md.")
+        with path.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != manifest[key]:
+                raise ValueError(f"SHA-256 mismatch for {path}. Check the release in data/README.md.")
+    return files
+
+
+def run(repo, kenya=None):
     repo = pathlib.Path(repo).resolve()
-    work = ROOT / "data" / "work" / "gw_run"
-    if work.exists():
-        shutil.rmtree(work)
-    work.mkdir(parents=True)
-    for f in repo.glob("*.xlsx"):
-        shutil.copy(f, work / f.name)
-    cwd = os.getcwd()
-    os.chdir(work)
-    try:
-        ns_rec = {"__name__": "recreation"}
-        exec(compile(notebook_code(repo / RECREATION_NB), RECREATION_NB, "exec"), ns_rec)
-        ns = {"__name__": "all_factors"}
-        exec(compile(notebook_code(repo / ALL_FACTORS_NB, STOP_MARKER), ALL_FACTORS_NB, "exec"), ns)
-    finally:
-        os.chdir(cwd)
+    files = verify_inputs(repo, kenya)
+    output = ROOT / "data/work/gw_run"
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        work = pathlib.Path(temp)
+        for name in files:
+            if name.endswith(".xlsx"):
+                shutil.copyfile(repo / name, work / name)
+        cwd = os.getcwd()
+        os.chdir(work)
+        try:
+            ns_rec = {"__name__": "recreation"}
+            exec(compile(notebook_code(repo / RECREATION_NB), RECREATION_NB, "exec"), ns_rec)
+            ns = {"__name__": "all_factors"}
+            exec(compile(notebook_code(repo / ALL_FACTORS_NB, STOP_MARKER), ALL_FACTORS_NB, "exec"), ns)
+        finally:
+            os.chdir(cwd)
+        (work / "VERS.xlsx").replace(output / "VERS.xlsx")
     pct_off = pd.Series(ns_rec["percent_off_results"], dtype=float)
     per_row = ns["df_info"].copy()
     per_project = ns["df_total"].drop_duplicates("protocol_id")[
@@ -77,7 +111,7 @@ def run(repo):
 
 
 if __name__ == "__main__":
-    head, per_row, per_project = run(sys.argv[1])
+    head, per_row, per_project = run(sys.argv[1], pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None)
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
     (out / "gw_headline.json").write_text(json.dumps(head, indent=1))
