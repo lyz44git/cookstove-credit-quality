@@ -69,3 +69,20 @@ def test_decomposition_adds_up():
 def test_kenya_matches_published_table2_col5():
     r = json.loads((ROOT / "results/kenya_rct.json").read_text())["iv"]["ihs_bucket_kg_st"]
     assert round(r["beta"], 2) == -0.48 and round(r["se"], 2) == 0.08 and r["n"] == 796
+
+
+def test_ash_inference_and_unit_check():
+    res = json.loads((ROOT / "results/kenya_rct.json").read_text())
+    iv = res["iv"]["ihs_bucket_kg_st"]
+    assert iv["n"] == res["ash"]["grams_n"] == 796
+    assert iv["se"] == pytest.approx(.08219266, abs=1e-7)
+    assert iv["se_homoskedastic"] == pytest.approx(.08301623, abs=1e-7)
+    assert iv["first_stage_F"] == pytest.approx(480.53774, abs=1e-4)
+    assert res["ash"]["approx_reduction"] == pytest.approx(.38181, abs=1e-5)
+    assert res["ash"]["approx_reduction_ihs_grams"] == pytest.approx(.42523, abs=1e-5)
+
+
+def test_iv_rejects_constant_instrument():
+    data = pd.DataFrame({"price_USD": 3, "jikokoa": [0, 1, 0, 1], "y": [3, 9, 5, 4]})
+    with pytest.raises(ValueError, match="first-stage"):
+        k.iv_2sls(data, "y", controls=(), arms=(), exog=())

@@ -1,4 +1,4 @@
-"""Realised fuel savings and stove stacking in a public randomized experiment:
+"""Ash weight, recalled fuel spending and old-stove use in a public randomized experiment:
 Berkouwer & Dean (2022, AER), Nairobi charcoal-stove (Jikokoa) study, openICPSR 166661.
 The experiment was designed and run by those authors; this script reanalyses their public data.
 
@@ -28,8 +28,11 @@ def load(unzipped):
     return df
 
 
+RECALL_QUANTILE = 0.99
+
+
 def winsor_p99(s):
-    return s.clip(upper=s.quantile(0.99))
+    return s.clip(upper=s.quantile(RECALL_QUANTILE))
 
 
 def iv_2sls(data, y, endog="jikokoa", instr="price_USD", exog=("finwtp_USD",), arms=("treata", "treatc"), controls=CONTROLS):
@@ -40,30 +43,37 @@ def iv_2sls(data, y, endog="jikokoa", instr="price_USD", exog=("finwtp_USD",), a
         for lev in sorted(d[a].unique())[1:]:
             X_exog.append((d[a] == lev).to_numpy(float))
     W = np.column_stack(X_exog)
-    X = np.column_stack([d[endog].to_numpy(float), W])
-    Z = np.column_stack([d[instr].to_numpy(float), W])
-    yv = d[y].to_numpy(float)
-    PZ = Z @ np.linalg.pinv(Z.T @ Z) @ Z.T
-    Xh = PZ @ X
-    b = np.linalg.solve(Xh.T @ X, Xh.T @ yv)
-    e = yv - X @ b
-    n, k = X.shape
-    bread = np.linalg.inv(Xh.T @ Xh)
-    meat = (Xh * e[:, None] ** 2).T @ Xh
-    V = bread @ meat @ bread * n / (n - k)
-    # first stage
-    g = np.linalg.lstsq(Z, X[:, 0], rcond=None)[0]
-    u = X[:, 0] - Z @ g
-    Vg = np.linalg.inv(Z.T @ Z) @ ((Z * u[:, None] ** 2).T @ Z) @ np.linalg.inv(Z.T @ Z) * n / (n - Z.shape[1])
-    return dict(n=int(n), beta=float(b[0]), se=float(np.sqrt(V[0, 0])),
-                first_stage_price=float(g[0]), first_stage_F=float(g[0] ** 2 / Vg[0, 0]),
+    # Exactly identified IV. Partial out the same controls in both stages.
+    # This avoids an n-by-n projection and squaring the condition number of Z.
+    n, k = len(W), W.shape[1] + 1
+    x = d[[instr, endog, y]].to_numpy(float)
+    fit, _, rank, _ = np.linalg.lstsq(W, x, rcond=None)
+    if rank < W.shape[1] or n <= k:
+        raise ValueError("Rank-deficient controls or no residual degrees of freedom")
+    z, buy, outcome = (x - W @ fit).T
+    zz, zd = z @ z, z @ buy
+    if np.isclose(zz, 0) or np.isclose(zd, 0):
+        raise ValueError("Instrument has no independent first-stage variation")
+    beta, price = (z @ outcome) / zd, zd / zz
+    e = outcome - beta * buy
+
+    def hc1_variance(error, denominator):
+        return n / (n - k) * np.sum((z * error) ** 2) / denominator**2
+
+    first_var = hc1_variance(buy - price * z, zz)
+    return dict(n=n, beta=float(beta), se=float(np.sqrt(hc1_variance(e, zd))),
+                se_homoskedastic=float(np.sqrt((e @ e) * zz / n) / abs(zd)),
+                first_stage_price=float(price), first_stage_F=float(price**2 / first_var) if first_var > 0 else None,
                 mean_y_high_price=float(d.loc[data.loc[d.index, "bdmlo"] == 0, y].mean()),
                 mean_y_nonbuyers=float(d.loc[d[endog] == 0, y].mean()))
 
 
 def run(unzipped):
     raw = load(unzipped)
-    out = {"n_households_file": int(len(raw))}
+    if raw["respondent_id"].isna().any() or not raw["respondent_id"].is_unique:
+        raise ValueError("Expected one record per respondent")
+    out = {"n_households_file": int(len(raw)), "baseline_controls": len(CONTROLS),
+           "recall_upper_quantile": RECALL_QUANTILE}
     v3 = raw[raw["Visit3"] == 1].copy()
     v3["char_week_usd"] = winsor_p99(v3["g_char_week_v3_USD"])
     v3["char_month_kg"] = winsor_p99(v3["char_used_month_kg"])
@@ -84,6 +94,21 @@ def run(unzipped):
     r["pct_of_nonbuyer_mean"] = r["beta"] / r["mean_y_nonbuyers"]
     est["char_week_usd_1y"] = r
     out["iv"] = est
+    # CleanV3.do supplies IHS of ash weight standardized to 25 days. Only
+    # the unit changes here. This is a diagnostic for the exponential approximation.
+    ash = est["ihs_bucket_kg_st"]
+    if not np.allclose(np.arcsinh(v3["bucket_kg_st"]), v3["ihs_bucket_kg_st"], equal_nan=True):
+        raise ValueError("Unexpected IHS definition for the ash outcome")
+    v3["ihs_grams"] = np.arcsinh(1000 * v3["bucket_kg_st"])
+    grams = iv_2sls(v3, "ihs_grams")
+    if grams["n"] != ash["n"]:
+        raise ValueError("Ash unit sensitivity changed sample")
+    out["ash"] = {
+        "approx_reduction": -ash["approx_pct"],
+        "approx_95_interval": [-float(np.expm1(ash["beta"] + sign * 1.96 * ash["se"])) for sign in (1, -1)],
+        "approx_reduction_ihs_grams": -float(np.expm1(grams["beta"])),
+        "grams_n": grams["n"],
+    }
 
     # Stacking and continued use among buyers (descriptive; buyers are self-selected by WTP and price)
     buy = v3[v3["jikokoa"] == 1]
@@ -156,5 +181,5 @@ if __name__ == "__main__":
     if len(sys.argv) > 2:
         out["methodology_charcoal"] = methodology_assumptions(sys.argv[2])
     (ROOT / "results").mkdir(exist_ok=True)
-    (ROOT / "results/kenya_rct.json").write_text(json.dumps(out, indent=1))
-    print(json.dumps(out, indent=1))
+    (ROOT / "results/kenya_rct.json").write_text(json.dumps(out, indent=1, allow_nan=False))
+    print(json.dumps(out, indent=1, allow_nan=False))
