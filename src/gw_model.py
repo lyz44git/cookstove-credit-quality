@@ -52,7 +52,10 @@ def load_inputs(repo):
 
 
 def _num(df, col):
-    return pd.to_numeric(df[col], errors="coerce").fillna(0.0).to_numpy(float)[:, None]
+    values = pd.to_numeric(df[col], errors="raise").to_numpy(float)
+    if not np.isfinite(values).all():
+        raise ValueError(f"Non-finite input in {col}")
+    return values[:, None]
 
 
 def _fw(kg, f):
@@ -184,18 +187,38 @@ def corrected_vers(df, d, use_corrected=FACTORS):
     return _num(df, "rebound") * (net * m - le) * _num(df, "more_than_one_stove_adj") * _num(df, "leakage_default")
 
 
+def row_weights(df, exposure=None):
+    """Distribute each project weight exactly once, in proportion to stove-days by default."""
+    pid = df["protocol_id"]
+    totals = _num(df, "total_verified_credits")[:, 0]
+    exposure = _num(df, "stove_days")[:, 0] if exposure is None else np.asarray(exposure, float)
+    if (pid.isna().any() or not np.isfinite(exposure).all()
+            or np.any(totals <= 0) or np.any(exposure <= 0)):
+        raise ValueError("Missing project, nonpositive weight or invalid exposure")
+    weights = pd.Series(totals, index=df.index)
+    for key, vals in weights.groupby(pid):
+        if vals.nunique() > 1:
+            if key != "GS2744" or set(vals) != {33637, 38512}:
+                raise ValueError(f"Unresolved project weight conflict for {key}")
+            # The first audit value also matches the companion May issuance workbook.
+            weights.loc[vals.index] = 33637
+    denom = pd.Series(exposure, index=df.index).groupby(pid).transform("sum")
+    return weights.to_numpy() * (exposure / denom.to_numpy())
+
+
+def support(weights, claims, corrected):
+    """Weighted mean of row ratios. Keep signed row reductions and ratios above one."""
+    claims = np.asarray(claims, float)
+    if (claims.shape != weights.shape or corrected.ndim != 2 or len(corrected) != len(claims)
+            or not np.isfinite(claims).all() or np.any(claims <= 0)
+            or not np.isfinite(corrected).all() or weights.sum() <= 0):
+        raise ValueError("Invalid claim, weight or corrected value")
+    return np.sum((weights / weights.sum())[:, None] * (corrected / claims[:, None]), axis=0)
+
+
 def quality_share(df, vers_claimed, v):
-    """Share of issued credits the corrected model supports (Q, MODELED). Within a project, rows
-    (monitoring period x cohort) are averaged with stove-day weights, as the authors do; projects
-    are then weighted by their total verified credits. 1/Q is the over-crediting factor."""
-    sd = pd.to_numeric(df["stove_days"], errors="coerce").fillna(0).to_numpy(float)[:, None]
-    q_row = v / np.asarray(vers_claimed, float)[:, None]
-    tmp = pd.DataFrame(q_row * sd)
-    tmp["pid"], tmp["sd"] = df["protocol_id"].to_numpy(), sd[:, 0]
-    g = tmp.groupby("pid", sort=True)
-    qp = g[list(range(q_row.shape[1]))].sum().to_numpy() / g["sd"].sum().to_numpy()[:, None]
-    tv = pd.to_numeric(df["total_verified_credits"], errors="coerce").groupby(df["protocol_id"]).first().sort_index().to_numpy(float)
-    return (tv[:, None] * qp).sum(axis=0) / tv.sum()
+    """Modeled support per nominal credit using mixed audit weights."""
+    return support(row_weights(df), vers_claimed, v)
 
 
 def shapley(value_of):

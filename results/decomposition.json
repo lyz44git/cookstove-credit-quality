@@ -1,118 +1,156 @@
 {
  "point": {
   "over_crediting_at_expected_inputs": 7.317835940383811,
-  "over_crediting_other_only": 2.6015893258194254,
+  "over_crediting_other_only": 2.601589325819425,
   "factor_multipliers": {
-   "adoption": 1.3898697239971627,
-   "usage": 1.3773008941061282,
+   "adoption": 1.3898697239971636,
+   "usage": 1.3773008941061278,
    "stacking": 1.1098667878223667,
-   "fnrb": 1.3239456197805515,
-   "other": 2.6015893258194254
+   "fnrb": 1.323945619780551,
+   "other": 2.601589325819425
   },
   "log_shares": {
-   "adoption": 0.1654060172781687,
-   "usage": 0.16084175960984795,
-   "stacking": 0.0523736270904358,
-   "fnrb": 0.14099096558509094,
-   "other": 0.4803876304364566
+   "adoption": 0.165406017278169,
+   "usage": 0.1608417596098478,
+   "stacking": 0.05237362709043582,
+   "fnrb": 0.14099096558509075,
+   "other": 0.48038763043645655
   }
  },
  "uncertainty": {
   "n_draws": 10000,
   "seed": 4,
+  "credits_per_tonne_at_p10": 8.954730033459706,
   "Q_mean": 0.13665472896658795,
-  "Q_p5": 0.10614682885390844,
+  "Q_p5": 0.10614682885390843,
   "Q_p10": 0.11167282500571878,
-  "Q_p50": 0.1352448945968116,
-  "Q_p95": 0.1713945788034166,
-  "over_crediting_p5": 5.83449025623479,
-  "over_crediting_p50": 7.393994449706755,
-  "over_crediting_p95": 9.420912624495978,
+  "Q_p50": 0.13524489459681155,
+  "Q_p95": 0.17139457880341655,
+  "over_crediting_p5": 5.834490256234791,
+  "over_crediting_p50": 7.393994449706757,
+  "over_crediting_p95": 9.42091262449598,
   "variance_share_removed_by_fixing": {
    "adoption": 0.8103121843617762,
-   "usage": 0.152633570568527,
-   "stacking": 0.027913268525007084,
-   "fnrb": 0.0016687216785138403
+   "usage": 0.15263357056852733,
+   "stacking": 0.027913268525006862,
+   "fnrb": 0.0016687216785140624
   },
   "fnrb_common_across_projects": {
-   "Q_p10": 0.11140757834450328,
-   "Q_p50": 0.13521982367679036,
-   "Q_p90": 0.16414484481913355,
-   "variance_share_fnrb": 0.01653060928739003
+   "Q_p10": 0.1114075783445033,
+   "Q_p50": 0.1352198236767904,
+   "Q_p90": 0.16414484481913347,
+   "variance_share_fnrb": 0.016530609287390363
   }
  },
  "by_type": [
   {
    "credit_type": "cdm_imp_charcoal",
    "n_projects": 3,
-   "total_verified_credits": 2242499.0,
+   "n_design": 0,
+   "allocated_weight": 2242499.0,
+   "former_full_weight": 2242499.0,
+   "former_credits_per_tonne_at_p10": 56.00517102966787,
    "Q_p50": 0.043783513122934034,
-   "Q_p10": 0.017855494084113507,
-   "Q_p90": 0.0865931972560459,
-   "credits_per_tonne_at_p10": 56.00517102966788
+   "Q_p10": 0.01785549408411351,
+   "Q_p90": 0.08659319725604589,
+   "credits_per_tonne_at_p10": 56.00517102966787
   },
   {
    "credit_type": "cdm_imp_firewood",
    "n_projects": 13,
-   "total_verified_credits": 1789295.0,
+   "n_design": 0,
+   "allocated_weight": 1789295.0,
+   "former_full_weight": 1789295.0,
+   "former_credits_per_tonne_at_p10": 57.56734376901605,
    "Q_p50": 0.040107834400090706,
-   "Q_p10": 0.01737095954978248,
-   "Q_p90": 0.07718567823760401,
-   "credits_per_tonne_at_p10": 57.56734376901604
+   "Q_p10": 0.017370959549782475,
+   "Q_p90": 0.07718567823760399,
+   "credits_per_tonne_at_p10": 57.56734376901605
   },
   {
    "credit_type": "ethanol",
    "n_projects": 4,
-   "total_verified_credits": 771656.0,
-   "Q_p50": 0.18750920380193814,
-   "Q_p10": 0.11946377135660005,
-   "Q_p90": 0.27064490285048665,
-   "credits_per_tonne_at_p10": 8.370738581615628
+   "n_design": 4,
+   "allocated_weight": 771656.0,
+   "former_full_weight": 771656.0,
+   "former_credits_per_tonne_at_p10": 8.37073858161563,
+   "Q_p50": 0.18750920380193808,
+   "Q_p10": 0.11946377135660004,
+   "Q_p90": 0.2706449028504867,
+   "credits_per_tonne_at_p10": 8.37073858161563
   },
   {
    "credit_type": "gs_imp_charcoal",
    "n_projects": 7,
-   "total_verified_credits": 18039544.0,
-   "Q_p50": 0.15366676731451187,
-   "Q_p10": 0.1272575020738185,
-   "Q_p90": 0.18711405160404235,
-   "credits_per_tonne_at_p10": 7.858082892589924
+   "n_design": 0,
+   "allocated_weight": 17987788.0,
+   "former_full_weight": 18039544.0,
+   "former_credits_per_tonne_at_p10": 7.8580828925899295,
+   "Q_p50": 0.1540504657233211,
+   "Q_p10": 0.12757217701834916,
+   "Q_p90": 0.18757763803185057,
+   "credits_per_tonne_at_p10": 7.838699811920325
   },
   {
    "credit_type": "gs_imp_firewood",
    "n_projects": 9,
-   "total_verified_credits": 3020749.0,
-   "Q_p50": 0.12158685824637527,
-   "Q_p10": 0.05188235420019496,
-   "Q_p90": 0.19141590931331673,
-   "credits_per_tonne_at_p10": 19.274375949506204
+   "n_design": 0,
+   "allocated_weight": 2968993.0,
+   "former_full_weight": 3020749.0,
+   "former_credits_per_tonne_at_p10": 19.2743759495062,
+   "Q_p50": 0.12000865897376234,
+   "Q_p10": 0.04894127973971402,
+   "Q_p90": 0.19101160270065035,
+   "credits_per_tonne_at_p10": 20.432649193448395
   },
   {
    "credit_type": "gs_lpg",
    "n_projects": 4,
-   "total_verified_credits": 773436.0,
+   "n_design": 1,
+   "allocated_weight": 773436.0,
+   "former_full_weight": 773436.0,
+   "former_credits_per_tonne_at_p10": 8.339521871511609,
    "Q_p50": 0.16693843117158041,
-   "Q_p10": 0.11991095118007546,
-   "Q_p90": 0.2294578402406427,
+   "Q_p10": 0.11991095118007544,
+   "Q_p90": 0.22945784024064267,
    "credits_per_tonne_at_p10": 8.339521871511609
   },
   {
    "credit_type": "gs_simple_firewood",
    "n_projects": 9,
-   "total_verified_credits": 218932.0,
+   "n_design": 0,
+   "allocated_weight": 218932.0,
+   "former_full_weight": 218932.0,
+   "former_credits_per_tonne_at_p10": 48.98699704435762,
    "Q_p50": 0.050006638996796596,
-   "Q_p10": 0.02041358034448411,
-   "Q_p90": 0.09890315236667589,
-   "credits_per_tonne_at_p10": 48.98699704435763
+   "Q_p10": 0.020413580344484112,
+   "Q_p90": 0.0989031523666759,
+   "credits_per_tonne_at_p10": 48.98699704435762
   },
   {
    "credit_type": "pellets",
    "n_projects": 3,
-   "total_verified_credits": 22942.0,
-   "Q_p50": 0.6663734889619521,
-   "Q_p10": 0.6525878920223118,
+   "n_design": 3,
+   "allocated_weight": 22942.0,
+   "former_full_weight": 22942.0,
+   "former_credits_per_tonne_at_p10": 1.5323606401906862,
+   "Q_p50": 0.666373488961952,
+   "Q_p10": 0.6525878920223117,
    "Q_p90": 0.6762731793825267,
-   "credits_per_tonne_at_p10": 1.532360640190686
+   "credits_per_tonne_at_p10": 1.5323606401906862
   }
- ]
+ ],
+ "weight_checks": {
+  "pooled_weight": 26775541.0,
+  "type_p10_max_over_min": 37.56775151954594,
+  "type_p50_max_over_min": 16.614546732058038,
+  "recreated_claim_weights_point": 6.643114529480599,
+  "without_design_point": 7.581574362965287,
+  "without_design_credits_per_tonne_at_p10": 9.288956640841425,
+  "capped_credits_per_tonne_at_p10": 9.740088457709327,
+  "negative_draw_projects": [
+   "GS1146"
+  ],
+  "rows_mean_support_above_one": 3
+ }
 }

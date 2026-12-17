@@ -15,13 +15,17 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gw_model as g  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-LABEL = dict(adoption="Adoption", usage="Usage", stacking="Stacking (old stove kept)", fnrb="fNRB",
-             other="Fuel use, emission factors, charcoal conversion, rebound")
+def inverse_p10(q):
+    lower = float(np.percentile(q, 10))
+    return 1 / lower if lower > 0 else None
 
 
 def run(repo, n_draws=10000, seed=4):
     df = g.load_inputs(repo)
     vers = pd.read_excel(ROOT / "data/work/gw_run/VERS.xlsx").iloc[1:, 1].to_numpy(float)
+    if len(vers) != len(df) or np.any(vers <= 0) or not np.isfinite(vers).all():
+        raise ValueError("Expected one positive recreated claim per workbook record")
+    weights = g.row_weights(df)
     d = g.draw(df, n_draws, seed)
     out = {}
 
@@ -45,7 +49,10 @@ def run(repo, n_draws=10000, seed=4):
                         log_shares=shares)
 
     # 2. Uncertainty: distribution of Q over draws, and variance share removed by fixing each input group
-    q = g.quality_share(df, vers, g.corrected_vers(df, d))
+    v_full = g.corrected_vers(df, d)
+    q = g.support(weights, vers, v_full)
+    if np.any(q <= 0):
+        raise ValueError("Log over-crediting requires positive pooled support")
     lq = -np.log(q)
     base_var = lq.var()
     groups = dict(adoption=["adoption", "req_adoption"], usage=["usage", "req_usage", "kpt_usage"],
@@ -58,7 +65,7 @@ def run(repo, n_draws=10000, seed=4):
         var_share[k] = float(1 - (-np.log(g.quality_share(df, vers, g.corrected_vers(df, dk)))).var() / base_var)
     pct = lambda a, p: float(np.percentile(a, p))  # noqa: E731
     out["uncertainty"] = dict(
-        n_draws=n_draws, seed=seed,
+        n_draws=n_draws, seed=seed, credits_per_tonne_at_p10=inverse_p10(q),
         Q_mean=float(q.mean()), Q_p5=pct(q, 5), Q_p10=pct(q, 10), Q_p50=pct(q, 50), Q_p95=pct(q, 95),
         over_crediting_p5=float(1 / pct(q, 95)), over_crediting_p50=float(1 / pct(q, 50)), over_crediting_p95=float(1 / pct(q, 5)),
         variance_share_removed_by_fixing=var_share)
@@ -75,24 +82,47 @@ def run(repo, n_draws=10000, seed=4):
         Q_p10=pct(qc_all, 10), Q_p50=pct(qc_all, 50), Q_p90=pct(qc_all, 90),
         variance_share_fnrb=float(1 - (-np.log(g.quality_share(df, vers, g.corrected_vers(df, dcf)))).var() / (-np.log(qc_all)).var()))
 
-    v_full = g.corrected_vers(df, d)
-    cat = df["stove"].astype(str)
+    # Use the same exposure weights within each type and in the pool. For a
+    # mixed project this allocates a share of its weight, not the full weight twice.
+    design = df.monitoring_period.eq("PDD").to_numpy()
+    cat = df["stove"]
     rows = []
+    rebuilt = np.zeros_like(q)
     for c in sorted(cat.unique()):
-        m = (cat == c).to_numpy()
-        sub = df.loc[m].reset_index(drop=True)
-        qc = g.quality_share(sub, vers[m], v_full[m])
-        rows.append(dict(credit_type=c, n_projects=int(sub["protocol_id"].nunique()),
-                         total_verified_credits=float(pd.to_numeric(sub["total_verified_credits"]).groupby(sub["protocol_id"]).first().sum()),
+        m = cat.eq(c).to_numpy()
+        qc = g.support(weights[m], vers[m], v_full[m])
+        amount = float(weights[m].sum())
+        rebuilt += amount * qc / weights.sum()
+        old = df.loc[m].reset_index(drop=True)
+        rows.append(dict(credit_type=c, n_projects=int(df.loc[m, "protocol_id"].nunique()),
+                         n_design=int(df.loc[m & design, "protocol_id"].nunique()),
+                         allocated_weight=round(amount, 6),
+                         former_full_weight=float(old.groupby("protocol_id").total_verified_credits.first().sum()),
+                         former_credits_per_tonne_at_p10=inverse_p10(g.quality_share(old, vers[m], v_full[m])),
                          Q_p50=pct(qc, 50), Q_p10=pct(qc, 10), Q_p90=pct(qc, 90),
-                         credits_per_tonne_at_p10=float(1 / pct(qc, 10)) if pct(qc, 10) > 0 else float("inf")))
+                         credits_per_tonne_at_p10=inverse_p10(qc)))
+    if not np.allclose(rebuilt, q, rtol=1e-12, atol=1e-14):
+        raise ValueError("Type portfolios fail to reconstruct pooled support")
     out["by_type"] = rows
+    point = g.corrected_vers(df, dm)
+    exposure = g._num(df, "stove_days")[:, 0] * vers
+    out["weight_checks"] = {
+        "pooled_weight": round(float(weights.sum()), 6),
+        "type_p10_max_over_min": max(r["Q_p10"] for r in rows) / min(r["Q_p10"] for r in rows),
+        "type_p50_max_over_min": max(r["Q_p50"] for r in rows) / min(r["Q_p50"] for r in rows),
+        "recreated_claim_weights_point": 1 / float(g.support(g.row_weights(df, exposure), vers, point)[0]),
+        "without_design_point": 1 / float(g.support(weights[~design], vers[~design], point[~design])[0]),
+        "without_design_credits_per_tonne_at_p10": inverse_p10(g.support(weights[~design], vers[~design], v_full[~design])),
+        "capped_credits_per_tonne_at_p10": inverse_p10(g.support(weights, vers, np.minimum(v_full, vers[:, None]))),
+        "negative_draw_projects": sorted(df.loc[(v_full < 0).any(axis=1), "protocol_id"].unique()),
+        "rows_mean_support_above_one": int(np.sum(v_full.mean(axis=1) > vers)),
+    }
     return out, q
 
 
 if __name__ == "__main__":
     res, q = run(sys.argv[1])
     (ROOT / "results").mkdir(exist_ok=True)
-    (ROOT / "results/decomposition.json").write_text(json.dumps(res, indent=1))
+    (ROOT / "results/decomposition.json").write_text(json.dumps(res, indent=1, allow_nan=False))
     np.save(ROOT / "data/work/q_draws.npy", q)
-    print(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1, allow_nan=False))

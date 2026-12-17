@@ -152,3 +152,24 @@ def test_reconciliation_keeps_unknowns_and_reproduces_jensen_order():
     x = w["same_rows_and_project_weights"]
     assert x["ratio_first"] == pytest.approx(9.2100374)
     assert x["share_first"] == pytest.approx(7.3250659)
+
+
+def test_project_weight_conservation_and_unequal_claims():
+    d = pd.DataFrame(dict(protocol_id=["a", "a", "b"], stove_days=[1, 3, 2], total_verified_credits=[10, 10, 30]))
+    w = g.row_weights(d)
+    assert np.allclose(w, [2.5, 7.5, 30])
+    assert g.support(w, np.array([1, 4, 2]), np.array([[1.], [2.], [0.]]))[0] == pytest.approx(6.25 / 40)
+    with pytest.raises(ValueError, match="conflict"):
+        g.row_weights(d.assign(total_verified_credits=[10, 11, 30]))
+    with pytest.raises(ValueError, match="Invalid claim"):
+        g.support(w, np.zeros(3), np.ones((3, 1)))
+
+
+def test_allocated_types_sum_to_pool_and_keep_design_rows():
+    w = json.loads((ROOT / "results/weights_reconciliation.json").read_text())
+    d = json.loads((ROOT / "results/decomposition.json").read_text())
+    assert w["former_sum_of_by_type_totals"] - w["sum_of_by_type_totals"] == 103512
+    assert w["sum_of_by_type_totals"] == w["sum_of_project_totals"] == d["weight_checks"]["pooled_weight"]
+    assert sum(r["n_design"] for r in d["by_type"]) == 8
+    for r in d["by_type"]:
+        assert r["credits_per_tonne_at_p10"] == pytest.approx(1 / r["Q_p10"])
