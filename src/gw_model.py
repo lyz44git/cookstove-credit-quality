@@ -14,6 +14,7 @@ import pathlib
 import numpy as np
 import pandas as pd
 
+REC_FILE = "9_27_23_python_inputs_project_recreation_gillwiehl_et_al.xlsx"
 ADJ_FILE = "9_27_23_python_inputs_charc_firewood_baseline_adjusted_gillwiehl_et_al.xlsx"
 
 GWP_CH4, GWP_CH4_RENEW, GWP_N2O = 30, 28, 298
@@ -24,9 +25,30 @@ KPT_USAGE_MAX, KPT_STACK_MAX = 0.53, 0.29
 FACTORS = ("adoption", "usage", "stacking", "fnrb")
 
 
+def validate_alignment(rec, adj):
+    """VERS follows recreation order. The pinned sheets have a unique external row key."""
+    keys = ["stove", "verified_credits", "total_verified_credits"]
+    if (rec.duplicated(keys).any() or not rec[keys].equals(adj[keys])
+            or not rec["protocol_type"].equals(adj["protocol_type"])
+            or not rec["country"].str.strip().equals(adj["country"].str.strip())
+            or not np.allclose(rec.stove_days.astype(float), adj.stove_days.astype(float), rtol=1e-12)):
+        raise ValueError("Recreation and adjusted workbook rows are not aligned")
+    # Excel C149 differs in the pinned release. Do not rewrite the authors' IDs.
+    different = rec.protocol_id != adj.protocol_id
+    known = (rec.index == 146) & rec.protocol_id.eq("VCS 2077") & adj.protocol_id.eq("GS 2077")
+    if (different & ~known).any():
+        raise ValueError("Unexpected project ID mismatch")
+
+
+def aligned_inputs(repo):
+    rec, adj = (pd.read_excel(pathlib.Path(repo) / f).iloc[1:].reset_index(drop=True)
+                for f in (REC_FILE, ADJ_FILE))
+    validate_alignment(rec, adj)
+    return rec, adj
+
+
 def load_inputs(repo):
-    df = pd.read_excel(pathlib.Path(repo) / ADJ_FILE).iloc[1:].reset_index(drop=True)
-    return df
+    return aligned_inputs(repo)[1]
 
 
 def _num(df, col):

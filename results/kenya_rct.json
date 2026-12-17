@@ -166,11 +166,35 @@
  "methodology_charcoal": {
   "rows_considered": 13,
   "rows_kept": 10,
-  "excluded_protocols": [
-   "GS447",
-   "GS5642"
+  "kept_excel_rows": [
+   45,
+   46,
+   54,
+   69,
+   126,
+   127,
+   128,
+   132,
+   133,
+   145
   ],
-  "note": "GS447 excluded: baseline column holds biomass saved and project consumption is zeroed",
+  "exclusions": [
+   {
+    "reason": "baseline encodes savings",
+    "protocol_id": "GS447",
+    "excel_rows": [
+     50,
+     51
+    ]
+   },
+   {
+    "reason": "nonpositive charcoal baseline",
+    "protocol_id": "GS5642",
+    "excel_rows": [
+     68
+    ]
+   }
+  ],
   "project_claimed": {
    "n_rows": 10,
    "n_projects": 6,
@@ -196,7 +220,8 @@
     1.0
    ],
    "stacking_inputs_all_zero": true,
-   "net_of_usage_median": 0.18139940550805028
+   "net_of_usage_median": 0.18139940550805028,
+   "net_before_adoption_median": 0.18139940550805028
   }
  }
 }

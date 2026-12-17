@@ -16,6 +16,9 @@ import numpy as np
 import pandas as pd
 import pyreadstat
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import gw_model as g  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILE = "Data/Clean/Visit123_E1_analysis_replication.dta"
 CONTROLS = ("d_charcoalbuy_KSH spend50 savings_KSH b_incomeself_KSH RiskAverse CreditConstrained b_residents "
@@ -146,40 +149,56 @@ def old_stove_path(buyers, prefix=""):
     }
 
 
-def methodology_assumptions(repo):
-    """Charcoal-stove savings in the Gill-Wiehl inputs: project-claimed vs their adjusted values, on aligned rows.
+def charcoal_comparison(rec, adj):
+    """Charcoal component only. A genuine zero project consumption is a valid observation."""
+    def domestic(df):
+        return df.stove.eq("gs_imp_charcoal") & df.stove_year_cohort.ne("commercial")
 
-    GS447 stores the biomass saved in its baseline column and sets project consumption to zero (sheet
-    recreation_explanation), so a saving share cannot be computed for it. Rows with zero project or baseline
-    consumption in either table are excluded, and both tables use the same rows, so the medians compare like with like.
-    """
-    rec = pd.read_excel(pathlib.Path(repo) / "9_27_23_python_inputs_project_recreation_gillwiehl_et_al.xlsx").iloc[1:]
-    adj = pd.read_excel(pathlib.Path(repo) / "9_27_23_python_inputs_charc_firewood_baseline_adjusted_gillwiehl_et_al.xlsx").iloc[1:]
-    num = lambda df, col: pd.to_numeric(df[col], errors="coerce")  # noqa: E731
-    sel = lambda df: (df["stove"] == "gs_imp_charcoal") & (df["stove_year_cohort"].astype(str) != "commercial")  # noqa: E731
-    cand = sel(rec) & sel(adj)
-    assert (rec.loc[cand, "protocol_id"].astype(str) == adj.loc[cand, "protocol_id"].astype(str)).all(), "row order differs"
-    keep = cand.copy()
-    for df in (rec, adj):
-        keep &= (num(df, "kg_charcoal_baseline") > 0) & (num(df, "kg_charcoal_project") > 0)
-    res = {"rows_considered": int(cand.sum()), "rows_kept": int(keep.sum()),
-           "excluded_protocols": sorted(set(rec.loc[cand & ~keep, "protocol_id"].astype(str))),
-           "note": "GS447 excluded: baseline column holds biomass saved and project consumption is zeroed"}
+    cand = domestic(rec)
+    if not cand.equals(domestic(adj)):
+        raise ValueError("Charcoal eligibility differs across workbooks")
+    saved_only = cand & rec.protocol_id.eq("GS447")  # recreation_explanation!B10
+    missing_base = cand & ~saved_only & (
+        rec.kg_charcoal_baseline.astype(float).le(0) | adj.kg_charcoal_baseline.astype(float).le(0))
+    keep = cand & ~saved_only & ~missing_base
+    if not keep.any():
+        raise ValueError("No comparable charcoal records")
+    excel_rows = lambda mask: (rec.index[mask] + 3).tolist()
+    result = {
+        "rows_considered": int(cand.sum()), "rows_kept": int(keep.sum()),
+        "kept_excel_rows": excel_rows(keep),
+        "exclusions": [{"reason": why, "protocol_id": pid, "excel_rows": excel_rows(mask & rec.protocol_id.eq(pid))}
+                       for why, mask in [("baseline encodes savings", saved_only),
+                                         ("nonpositive charcoal baseline", missing_base)]
+                       for pid in rec.loc[mask, "protocol_id"].unique()],
+    }
     for name, df in [("project_claimed", rec), ("gillwiehl_adjusted", adj)]:
         c = df.loc[keep]
-        sav = 1 - num(c, "kg_charcoal_project") / num(c, "kg_charcoal_baseline")
-        proj_mean = sav.groupby(c["protocol_id"].astype(str)).mean()
-        res[name] = dict(n_rows=int(len(c)), n_projects=int(c["protocol_id"].nunique()),
-                         savings_share_median=float(sav.median()), savings_share_p25=float(sav.quantile(.25)),
-                         savings_share_p75=float(sav.quantile(.75)), savings_share_median_of_project_means=float(proj_mean.median()),
-                         usage_values=sorted(set(num(c, "project_usage").round(2))),
-                         stacking_inputs_all_zero=bool((num(c, "project_stacking").fillna(0) == 0).all()))
+        if not c.protocol_type.eq("GS TPDDTEC").all():
+            raise ValueError("Usage adjustment applies only to GS TPDDTEC rows")
+        x = c[["kg_charcoal_baseline", "kg_charcoal_project", "project_usage", "project_stacking"]].astype(float)
+        if (not np.isfinite(x).all().all() or x.kg_charcoal_project.lt(0).any()
+                or not x.project_usage.between(0, 1).all() or not x.project_stacking.between(0, 1).all()):
+            raise ValueError("Invalid fuel or usage input")
+        sav = 1 - x.kg_charcoal_project / x.kg_charcoal_baseline
+        project_means = sav.groupby(c.protocol_id).mean()
+        result[name] = dict(
+            n_rows=len(c), n_projects=len(project_means),
+            savings_share_median=float(sav.median()), savings_share_p25=float(sav.quantile(.25)),
+            savings_share_p75=float(sav.quantile(.75)),
+            savings_share_median_of_project_means=float(project_means.median()),
+            usage_values=sorted(x.project_usage.unique().tolist()),
+            stacking_inputs_all_zero=bool(x.project_stacking.eq(0).all()))
         if name == "gillwiehl_adjusted":
-            # their corrected usage haircut for GS TPDDTEC domestic rows, (1 - U(0, 0.53)) at its mean; the stacking
-            # haircut multiplies project_stacking, which is zero on every kept row, so it changes nothing here
-            net = sav * num(c, "project_usage") * (1 - 0.53 / 2)
-            res[name]["net_of_usage_median"] = float(net.median())
-    return res
+            usage = sav * x.project_usage * (1 - g.KPT_USAGE_MAX / 2)
+            net = usage * (1 - x.project_stacking * g.KPT_STACK_MAX / 2)
+            result[name].update(net_of_usage_median=float(usage.median()),
+                                net_before_adoption_median=float(net.median()))
+    return result
+
+
+def methodology_assumptions(repo):
+    return charcoal_comparison(*g.aligned_inputs(repo))
 
 
 if __name__ == "__main__":

@@ -106,3 +106,33 @@ def test_missing_frequency_is_not_silently_counted_as_never():
     broken = pd.DataFrame(dict(g_jikokoa=[1], g_c5_jiko=[1], g_c5_3_work=[1], g_c5_3_usage=[np.nan]))
     with pytest.raises(ValueError, match="out-of-route"):
         k.old_stove_path(broken)
+
+
+def test_charcoal_exclusions_and_estimands():
+    c = json.loads((ROOT / "results/kenya_rct.json").read_text())["methodology_charcoal"]
+    assert c["kept_excel_rows"] == [45, 46, 54, 69, 126, 127, 128, 132, 133, 145]
+    assert [(r["protocol_id"], r["excel_rows"]) for r in c["exclusions"]] == [
+        ("GS447", [50, 51]), ("GS5642", [68])]
+    x, y = c["project_claimed"], c["gillwiehl_adjusted"]
+    assert x["n_projects"] == y["n_projects"] == 6
+    assert x["savings_share_median"] == pytest.approx(.41559707)
+    assert x["savings_share_median_of_project_means"] == pytest.approx(.56097474)
+    assert y["savings_share_median"] == pytest.approx(.26759898)
+    assert y["net_of_usage_median"] == y["net_before_adoption_median"] == pytest.approx(.1813994055)
+
+
+def test_real_zero_is_valid_but_missing_fuel_is_not():
+    x = pd.DataFrame([dict(stove="gs_imp_charcoal", stove_year_cohort="domestic", protocol_id="example",
+                          protocol_type="GS TPDDTEC", kg_charcoal_baseline=2., kg_charcoal_project=0.,
+                          project_usage=1., project_stacking=0.)])
+    assert k.charcoal_comparison(x, x)["project_claimed"]["savings_share_median"] == 1
+    with pytest.raises(ValueError, match="Invalid fuel"):
+        k.charcoal_comparison(x, x.assign(kg_charcoal_project=np.nan))
+
+
+def test_reordering_within_project_is_detected():
+    x = pd.DataFrame(dict(stove=["a", "a"], verified_credits=[3, 4], total_verified_credits=[7, 7],
+                          protocol_id=["p", "p"], protocol_type=["t", "t"], country=["c", "c"], stove_days=[1, 1]))
+    g.validate_alignment(x, x)
+    with pytest.raises(ValueError, match="not aligned"):
+        g.validate_alignment(x, x.iloc[::-1].reset_index(drop=True))
