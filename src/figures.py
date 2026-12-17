@@ -21,36 +21,43 @@ TYPE_NAMES = {"pellets": "Pellet stoves", "ethanol": "Ethanol stoves", "gs_lpg":
 def fig_decomposition():
     d = R("decomposition.json")["point"]
     order = ["other", "adoption", "usage", "fnrb", "stacking"]
-    lab = {"other": "Other model differences (residual;\nfuel use, emission factors, etc.)", "adoption": "Adoption",
+    lab = {"other": "Residual: fuel use, emission\nfactors, conversion, rebound", "adoption": "Adoption",
            "usage": "Usage", "fnrb": "fNRB", "stacking": "Stacking"}
     m = [d["factor_multipliers"][k] for k in order]
-    fig, ax = plt.subplots(figsize=(6.2, 3.0))
+    fig, ax = plt.subplots(figsize=(7.2, 3.4))
     y = np.arange(len(order))[::-1]
-    ax.barh(y, np.log(m), color=[ACCENT] + [INK] * 4, height=0.6)
+    ax.barh(y, np.log(m), color=[ACCENT] + [INK] * 4, height=0.62)
     for yi, mi, k in zip(y, m, order):
         ax.text(np.log(mi) + 0.02, yi, f"x{mi:.2f}  ({d['log_shares'][k]*100:.0f}%)", va="center")
     ax.set_yticks(y, [lab[k] for k in order])
-    ax.set_xlabel("log contribution to over-crediting (multipliers multiply to the total)")
-    ax.set_xlim(0, np.log(max(m)) * 1.45)
-    ax.set_title(f"Modeled x{d['over_crediting_at_expected_inputs']:.1f} over-crediting: four Shapley contributions and a residual", loc="left", fontsize=9)
+    ax.set_xlabel(f"Contribution to log over-crediting (bars add up to log {d['over_crediting_at_expected_inputs']:.1f})")
+    ax.set_xlim(0, np.log(max(m)) * 1.35)
+    ax.set_title(f"What drives modeled x{d['over_crediting_at_expected_inputs']:.1f} over-crediting in 51 projects\n"
+                 "Shapley contributions of four assumptions, plus a residual", loc="left", fontsize=10)
     fig.tight_layout()
-    fig.savefig(ROOT / "figures/fig1_decomposition.png", dpi=200)
+    fig.savefig(ROOT / "figures/fig1_decomposition.png", dpi=200, bbox_inches="tight")
 
 
 def fig_discount():
     rows = [r for r in R("decomposition.json")["by_type"]]
     rows.sort(key=lambda r: r["Q_p50"])
-    fig, ax = plt.subplots(figsize=(6.2, 3.2))
+    fig, ax = plt.subplots(figsize=(7.6, 3.8))
     for i, r in enumerate(rows):
-        ax.plot([r["Q_p10"], r["Q_p90"]], [i, i], color=MUTED, lw=3, solid_capstyle="round")
-        ax.plot(r["Q_p50"], i, "o", color=INK)
-        ax.text(r["Q_p90"] + 0.01, i, f"{1/r['Q_p10']:.2f} credits per modeled t at P10  (n={r['n_projects']})", va="center", fontsize=8)
+        ax.plot([r["Q_p10"], r["Q_p90"]], [i, i], color=MUTED, lw=4, solid_capstyle="round")
+        ax.plot(r["Q_p50"], i, "o", color=INK, ms=6)
+        ax.text(1.04, i, f"{1/r['Q_p10']:.1f}", va="center", ha="right", fontsize=9, transform=ax.get_yaxis_transform())
+        ax.text(1.16, i, f"{r['n_projects']}", va="center", ha="right", fontsize=9, color=MUTED, transform=ax.get_yaxis_transform())
+    top = len(rows) - 0.35
+    ax.text(1.04, top, "Credits per\nmodeled t", ha="right", va="bottom", fontsize=8, transform=ax.get_yaxis_transform())
+    ax.text(1.16, top, "Projects", ha="right", va="bottom", fontsize=8, color=MUTED, transform=ax.get_yaxis_transform())
     ax.set_yticks(range(len(rows)), [TYPE_NAMES.get(r["credit_type"], r["credit_type"]) for r in rows])
-    ax.set_xlabel("Q = share of an issued credit the corrected model supports\n(bar: P10 to P90; dot: median)")
+    ax.set_xlabel("Share of a credit's claimed reduction supported by the corrected model\n(dot: median; bar: 10th to 90th percentile)")
     ax.set_xlim(0, 1.0)
-    ax.set_title("Modeled buyer discount by credit type (screening scenario, not a purchase rule)", loc="left", fontsize=9)
+    ax.set_ylim(-0.6, len(rows) + 0.4)
+    ax.set_title("How many credits to retire per modeled tonne, by credit type\n"
+                 "Screening scenario at the 10th percentile, not a purchase rule", loc="left", fontsize=10)
     fig.tight_layout()
-    fig.savefig(ROOT / "figures/fig2_buyer_discount.png", dpi=200)
+    fig.savefig(ROOT / "figures/fig2_buyer_discount.png", dpi=200, bbox_inches="tight")
 
 
 def fig_kenya():
@@ -83,7 +90,7 @@ def fig_kenya():
     b.set_title("Old stove one year after purchase\n(responding buyers)", loc="left", fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.text(0.01, 0.015, "Left, bars 1-3: median of 10 aligned project rows in 6 projects (whisker: IQR); bar 4: IV estimate (whisker: approx. 95% CI).", fontsize=7, color=MUTED)
-    fig.savefig(ROOT / "figures/fig3_kenya_rct.png", dpi=200)
+    fig.savefig(ROOT / "figures/fig3_kenya_rct.png", dpi=200, bbox_inches="tight")
 
 
 if __name__ == "__main__":

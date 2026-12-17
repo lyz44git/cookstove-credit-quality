@@ -6,6 +6,8 @@ fuel savings measured against a comparison group. In this audit sample the model
 screening scenarios for due diligence; each purchase still needs project-level checks of additionality, overlapping
 claims and monitoring.
 
+![Modeled credits to retire per tonne, by credit type](figures/fig2_buyer_discount.png)
+
 Independent analysis of public data. Part 1 reruns a published audit of cookstove offset projects; Part 2 is my own
 modeled extension (decomposition, uncertainty and a buyer-side discount); Part 3 reanalyses a public randomized
 experiment run by other researchers in Nairobi and compares it with the fuel-savings and stacking inputs of the audit.
@@ -26,6 +28,9 @@ experiment run by other researchers in Nairobi and compares it with the fuel-sav
    claimed/corrected ratios within a project and inverts the average; I average corrected/claimed shares. Because
    1/x is convex, the average share is at least the inverse of the average ratio (equal only when a project's rows
    agree), so the paper's figure is larger.
+
+   ![Shapley decomposition of modeled over-crediting](figures/fig1_decomposition.png)
+
 3. **Uncertainty (modeled).** Across 10,000 draws the over-crediting factor has median 7.4 and a 5th to 95th
    percentile range of **5.8 to 9.4**. Fixing the adoption draw at its mean reduces the variance of log
    over-crediting by **81%**; usage 15%, stacking 3%, fNRB under 1% (1.7% when one fNRB draw is shared by every
@@ -55,6 +60,8 @@ experiment run by other researchers in Nairobi and compares it with the fuel-sav
    weekly or more (34 of 138): about **7% of buyers** (34 of 507) still used the old stove weekly. At one month the
    chain is 76%, 55% and 35% (15% of buyers). 98% still owned the new stove after a year. The 38% is a net effect, so
    it already includes any stacking.
+
+   ![Charcoal savings and old-stove use in the Nairobi experiment](figures/fig3_kenya_rct.png)
 
 **What a buyer can take from this.** (a) Discount by credit type, not one factor for the market. (b) The biggest
 lever is the fuel-use and emission-factor bundle; ask for measured fuel savings against a comparison group rather
