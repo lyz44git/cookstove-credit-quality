@@ -59,7 +59,7 @@ def verify_inputs(repo, kenya=None):
         comparator = "9_29_23_df_v8_with_stove_extrap_vcm_final.xlsx"
         inputs.append((repo / comparator, comparator))
         dta = "unzipped/Data/Clean/Visit123_E1_analysis_replication.dta"
-        inputs.append((kenya.parent / dta, dta))
+        inputs.append((kenya / pathlib.Path(dta).relative_to("unzipped"), dta))
         archive = kenya.parent / "166661-V1.zip"
         if archive.exists():
             inputs.append((archive, archive.name))

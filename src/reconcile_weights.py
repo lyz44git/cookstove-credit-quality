@@ -1,9 +1,13 @@
 """Keep the exact audit, project-ID aggregation and issuance cross-check separate."""
 import json
 import pathlib
+import sys
 
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import gw_model as g  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 COMPARATOR = "9_29_23_df_v8_with_stove_extrap_vcm_final.xlsx"
@@ -17,8 +21,7 @@ def cross_check(repo, p):
         raise ValueError("Duplicate normalized comparator ID")
     issued = source.set_index(key)["Total Credits Issued May 2023"]
     # The recreation and adjusted sheets differ in the ID at C149.
-    rec = pd.read_excel(next(repo.glob("*_inputs_project_recreation_*.xlsx"))).iloc[1:]
-    adj = pd.read_excel(next(repo.glob("*_baseline_adjusted_*.xlsx"))).iloc[1:]
+    rec, adj = g.aligned_inputs(repo)
     ids = rec.protocol_id.str.replace(" ", "", regex=False).groupby(adj.protocol_id)
     if ids.nunique().max() != 1 or ids.first().duplicated().any():
         raise ValueError("Project crosswalk is ambiguous")

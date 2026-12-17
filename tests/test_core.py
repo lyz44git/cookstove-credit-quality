@@ -212,3 +212,20 @@ def test_readme_rendered_from_results():
     assert not re.search(r"\d", prose)
     for path in re.findall(r"\]\((?!https://|#)([^)]+)\)", text):
         assert (ROOT / path).exists(), path
+
+
+def test_only_pinned_workbooks_are_selected(monkeypatch):
+    import reconcile_weights
+    paths = []
+    def read_table(path, **kwargs):
+        paths.append(path.name)
+        if path.name == reconcile_weights.COMPARATOR:
+            return pd.DataFrame({"Project ID": ["GS 1"], "Total Credits Issued May 2023": [1]})
+        return pd.DataFrame(dict(stove=["unit", "x"], verified_credits=[0, 1], total_verified_credits=[0, 1],
+                                 protocol_id=["unit", "GS1"], protocol_type=["unit", "y"], country=["unit", "z"],
+                                 stove_days=[0, 1], monitoring_period=["unit", "monitored"]))
+    monkeypatch.setattr(pd, "read_excel", read_table)
+    projects = pd.DataFrame({"total_verified_credits": [1]}, index=["GS1"])
+    check = reconcile_weights.cross_check(ROOT, projects)
+    assert check["n_agree"] == 1
+    assert paths == [reconcile_weights.COMPARATOR, g.REC_FILE, g.ADJ_FILE]
