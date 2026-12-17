@@ -133,10 +133,15 @@ def _tri_ppf(u, a, c, b):
     return np.where(b - a > 0, out, a)
 
 
-def mean_draws(d):
-    """Replace every random input by its expectation (used for 'fix one factor' runs)."""
-    return {k: np.full_like(v, v.mean(axis=1, keepdims=True)) if v.shape[0] > 1 else np.full_like(v, v.mean())
-            for k, v in d.items()}
+def expected_inputs(df):
+    """Analytic input means, one column. The middle triangular parameter is the mode."""
+    means = {name: np.array([[sum(tri) / 3]]) for name, tri in TRI.items()}
+    means.update({"req_" + key: np.array([[tri[1] / 2]]) for key, tri in TRI.items()})
+    lo, mode = _num(df, "mfNRB_bailis"), _num(df, "expfNRB_bailis")
+    means.update(fnrb=(lo + mode + mode * 1.1) / 3,
+                 kpt_usage=np.array([[KPT_USAGE_MAX / 2]]),
+                 kpt_stacking=np.array([[KPT_STACK_MAX / 2]]))
+    return means
 
 
 def components(df, d):

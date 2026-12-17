@@ -15,6 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gw_model as g  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+
 def inverse_p10(q):
     lower = float(np.percentile(q, 10))
     return 1 / lower if lower > 0 else None
@@ -30,7 +31,7 @@ def run(repo, n_draws=10000, seed=4):
     out = {}
 
     # 1. Point decomposition of log(over-crediting) at expected inputs (Shapley over the four switchable factors)
-    dm = g.mean_draws(d)
+    dm = g.expected_inputs(df)
     cache = {}
 
     def logQ(S):
@@ -43,7 +44,11 @@ def run(repo, n_draws=10000, seed=4):
     other = -logQ(())
     sh = {k: -v for k, v in g.shapley(logQ).items()}
     shares = {**{k: sh[k] / total for k in g.FACTORS}, "other": other / total}
-    out["point"] = dict(over_crediting_at_expected_inputs=float(np.exp(total)),
+    empirical = {k: x.mean(axis=1, keepdims=True) for k, x in d.items()}
+    former = g.support(weights, vers, g.corrected_vers(df, empirical))[0]
+    out["point"] = dict(over_crediting_at_simulated_input_means=float(1 / former),
+                        n_switches=len(g.FACTORS), n_subsets=len(cache),
+                        over_crediting_at_expected_inputs=float(np.exp(total)),
                         over_crediting_other_only=float(np.exp(other)),
                         factor_multipliers={k: float(np.exp(v)) for k, v in {**sh, "other": other}.items()},
                         log_shares=shares)
@@ -65,12 +70,12 @@ def run(repo, n_draws=10000, seed=4):
         var_share[k] = float(1 - (-np.log(g.quality_share(df, vers, g.corrected_vers(df, dk)))).var() / base_var)
     pct = lambda a, p: float(np.percentile(a, p))  # noqa: E731
     out["uncertainty"] = dict(
-        n_draws=n_draws, seed=seed, credits_per_tonne_at_p10=inverse_p10(q),
+        n_draws=n_draws, seed=seed, fnrb_common_seed=seed + 1, credits_per_tonne_at_p10=inverse_p10(q),
         Q_mean=float(q.mean()), Q_p5=pct(q, 5), Q_p10=pct(q, 10), Q_p50=pct(q, 50), Q_p95=pct(q, 95),
         over_crediting_p5=float(1 / pct(q, 95)), over_crediting_p50=float(1 / pct(q, 50)), over_crediting_p95=float(1 / pct(q, 5)),
         variance_share_removed_by_fixing=var_share)
 
-    # 3. Buyer discount by credit type: share of a credit the model supports, and credits per tonne
+    # Common and row-specific fNRB have exactly the same marginal means.
     # Sensitivity: fNRB uncertainty common to all projects (one quantile draw shared by every row)
     rng = np.random.default_rng(seed + 1)
     u = np.broadcast_to(rng.uniform(size=n_draws), d["fnrb"].shape)
@@ -81,6 +86,22 @@ def run(repo, n_draws=10000, seed=4):
     out["uncertainty"]["fnrb_common_across_projects"] = dict(
         Q_p10=pct(qc_all, 10), Q_p50=pct(qc_all, 50), Q_p90=pct(qc_all, 90),
         variance_share_fnrb=float(1 - (-np.log(g.quality_share(df, vers, g.corrected_vers(df, dcf)))).var() / (-np.log(qc_all)).var()))
+
+    # Re-run the adoption diagnostic with one independent shock per project.
+    # Hold the original usage, stacking and fNRB draws paired across scenarios.
+    codes, ids = pd.factorize(df["protocol_id"], sort=True)
+    independent = []
+    for extra_seed in range(seed + 1000, seed + 1003):
+        gen = np.random.default_rng(extra_seed)
+        shape = (len(ids), n_draws)
+        alt = dict(d, adoption=gen.triangular(*g.TRI["adoption"], size=shape)[codes],
+                   req_adoption=gen.uniform(0, g.TRI["adoption"][1], size=shape)[codes])
+        alt_q = g.support(weights, vers, g.corrected_vers(df, alt))
+        fixed = dict(alt, adoption=dm["adoption"], req_adoption=dm["req_adoption"])
+        fixed_q = g.support(weights, vers, g.corrected_vers(df, fixed))
+        independent.append(dict(seed=extra_seed, credits_per_tonne_at_p10=inverse_p10(alt_q),
+                                log_variance_removed=float(1 - np.log(fixed_q).var() / np.log(alt_q).var())))
+    out["uncertainty"]["independent_adoption_by_project"] = independent
 
     # Use the same exposure weights within each type and in the pool. For a
     # mixed project this allocates a share of its weight, not the full weight twice.

@@ -1,25 +1,29 @@
 {
  "point": {
-  "over_crediting_at_expected_inputs": 7.317835940383811,
-  "over_crediting_other_only": 2.601589325819425,
+  "over_crediting_at_simulated_input_means": 7.317835940383812,
+  "n_switches": 4,
+  "n_subsets": 16,
+  "over_crediting_at_expected_inputs": 7.330200154486751,
+  "over_crediting_other_only": 2.6015893258194254,
   "factor_multipliers": {
-   "adoption": 1.3898697239971636,
-   "usage": 1.3773008941061278,
-   "stacking": 1.1098667878223667,
-   "fnrb": 1.323945619780551,
-   "other": 2.601589325819425
+   "adoption": 1.391073365112825,
+   "usage": 1.3779211098982789,
+   "stacking": 1.1100949029023297,
+   "fnrb": 1.3241664922114376,
+   "other": 2.6015893258194254
   },
   "log_shares": {
-   "adoption": 0.165406017278169,
-   "usage": 0.1608417596098478,
-   "stacking": 0.05237362709043582,
-   "fnrb": 0.14099096558509075,
-   "other": 0.48038763043645655
+   "adoption": 0.16570039493010863,
+   "usage": 0.1609314594057873,
+   "stacking": 0.052432410556987975,
+   "fnrb": 0.1409552215239306,
+   "other": 0.47998051358318544
   }
  },
  "uncertainty": {
   "n_draws": 10000,
   "seed": 4,
+  "fnrb_common_seed": 5,
   "credits_per_tonne_at_p10": 8.954730033459706,
   "Q_mean": 0.13665472896658795,
   "Q_p5": 0.10614682885390843,
@@ -30,17 +34,34 @@
   "over_crediting_p50": 7.393994449706757,
   "over_crediting_p95": 9.42091262449598,
   "variance_share_removed_by_fixing": {
-   "adoption": 0.8103121843617762,
-   "usage": 0.15263357056852733,
-   "stacking": 0.027913268525006862,
-   "fnrb": 0.0016687216785140624
+   "adoption": 0.8103202990975502,
+   "usage": 0.1527068767523685,
+   "stacking": 0.02795111232784242,
+   "fnrb": 0.0018192311470275335
   },
   "fnrb_common_across_projects": {
    "Q_p10": 0.1114075783445033,
    "Q_p50": 0.1352198236767904,
    "Q_p90": 0.16414484481913347,
-   "variance_share_fnrb": 0.016530609287390363
-  }
+   "variance_share_fnrb": 0.016678878162171396
+  },
+  "independent_adoption_by_project": [
+   {
+    "seed": 1004,
+    "credits_per_tonne_at_p10": 8.322135345591372,
+    "log_variance_removed": 0.5416376163018213
+   },
+   {
+    "seed": 1005,
+    "credits_per_tonne_at_p10": 8.317573906791612,
+    "log_variance_removed": 0.5428726860230324
+   },
+   {
+    "seed": 1006,
+    "credits_per_tonne_at_p10": 8.321380706862033,
+    "log_variance_removed": 0.5409736827414986
+   }
+  ]
  },
  "by_type": [
   {
@@ -144,8 +165,8 @@
   "pooled_weight": 26775541.0,
   "type_p10_max_over_min": 37.56775151954594,
   "type_p50_max_over_min": 16.614546732058038,
-  "recreated_claim_weights_point": 6.643114529480599,
-  "without_design_point": 7.581574362965287,
+  "recreated_claim_weights_point": 6.652909968595038,
+  "without_design_point": 7.594857947510724,
   "without_design_credits_per_tonne_at_p10": 9.288956640841425,
   "capped_credits_per_tonne_at_p10": 9.740088457709327,
   "negative_draw_projects": [

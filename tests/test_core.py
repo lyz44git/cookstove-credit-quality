@@ -173,3 +173,21 @@ def test_allocated_types_sum_to_pool_and_keep_design_rows():
     assert sum(r["n_design"] for r in d["by_type"]) == 8
     for r in d["by_type"]:
         assert r["credits_per_tonne_at_p10"] == pytest.approx(1 / r["Q_p10"])
+
+
+def test_point_and_dependence_sensitivity():
+    d = json.loads((ROOT / "results/decomposition.json").read_text())
+    u, p = d["uncertainty"], d["point"]
+    assert p["n_switches"] == 4 and p["n_subsets"] == 16
+    assert p["over_crediting_at_expected_inputs"] == pytest.approx(7.33020015)
+    assert p["over_crediting_at_simulated_input_means"] == pytest.approx(7.31783594)
+    assert u["variance_share_removed_by_fixing"]["adoption"] == pytest.approx(.81, abs=.005)
+    assert all(.53 < v["log_variance_removed"] < .55 for v in u["independent_adoption_by_project"])
+    assert u["credits_per_tonne_at_p10"] == pytest.approx(1 / u["Q_p10"])
+
+
+def test_analytic_means_are_independent_of_simulation_draws():
+    means = g.expected_inputs(pd.DataFrame({"mfNRB_bailis": [.1], "expfNRB_bailis": [.4]}))
+    assert means["adoption"].item() == pytest.approx((.4 + .58 + .92)/3)
+    assert means["fnrb"].item() == pytest.approx((.1 + .4 + .44)/3)
+    assert means["req_adoption"].item() == .29
